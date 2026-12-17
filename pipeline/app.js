@@ -225,14 +225,35 @@ $('refresh').addEventListener('click',async()=>{const b=$('refresh'),st=$('rstat
   finally{b.disabled=false}});
 }
 
-/* cat easter egg: nug appears after the lasers; click it to send a cop car after the cat; click again to bring the cat back and restart */
-(()=>{const m=document.getElementById('mascot'),img=document.getElementById('catimg'),nug=document.getElementById('nug'),cop=document.getElementById('cop');
-if(!m||!img||!nug||!cop||!m.animate)return;const box=m.parentElement;let gone=false,busy=false,tn;
+/* cat easter egg: nug appears where the lasers end. Click it: a cop car pulls up, the cat lasers it, it explodes,
+   and the cat stays on the couch with snacks and TV until the nug is clicked again, which restarts everything. (chase() kept but unused) */
+(()=>{const m=document.getElementById('mascot'),img=document.getElementById('catimg'),nug=document.getElementById('nug'),cop=document.getElementById('cop'),zap=document.getElementById('zap'),boom=document.getElementById('boom');
+if(!m||!img||!nug||!cop||!zap||!boom||!m.animate)return;const box=m.parentElement;let state='idle',busy=false,tn;
+['catcouch.gif','boom.gif'].forEach(s=>{const i=new Image();i.src=s});
 const arm=()=>{clearTimeout(tn);nug.hidden=true;tn=setTimeout(()=>{nug.hidden=false},5150)};arm();
-nug.addEventListener('click',()=>{if(busy)return;busy=true;const W=box.clientWidth,mw=m.offsetWidth;
- if(!gone){cop.hidden=false;const cw=cop.offsetWidth,D=3400;
+const rel=el=>{const r=el.getBoundingClientRect(),b=box.getBoundingClientRect();return{x:r.left-b.left,y:r.top-b.top,w:r.width,h:r.height}};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function chase(W,mw,cw){const D=3400;
   const car=cop.animate([{transform:`translateX(${cw+10}px)`},{transform:`translateX(${-(W+cw+40)}px)`}],{duration:D,easing:'linear',fill:'forwards'});
   m.animate([{transform:'translate(0,0)'},{transform:'translate(0,-6px)',offset:.15},{transform:'translate(0,0)',offset:.3},{transform:`translate(${-(mw+30)}px,0)`}],{duration:1300,delay:D*0.42,easing:'ease-in',fill:'forwards'});
-  car.onfinish=()=>{m.style.visibility='hidden';m.getAnimations().forEach(a=>a.cancel());car.cancel();cop.hidden=true;gone=true;busy=false};
- }else{img.src='catbong.gif#'+Date.now();m.style.visibility='';arm();gone=false;busy=false}
-});})();
+  await car.finished;m.style.visibility='hidden';m.getAnimations().forEach(a=>a.cancel());car.cancel();cop.hidden=true;state='gone'}
+async function blast(W,mw,cw){
+  const stop=mw+(W-mw)*0.3+cw/2-(W-cw/2);
+  const car=cop.animate([{transform:`translateX(${cw+10}px)`},{transform:`translateX(${stop}px)`}],{duration:1700,easing:'cubic-bezier(.2,.7,.3,1)',fill:'forwards'});
+  await car.finished;await wait(250);
+  const M=rel(m),C=rel(cop),ex=M.x+M.w*(14+38.75)/220,ey=M.y+M.h*40.5/96,tx=C.x+C.w*0.5,ty=C.y+C.h*0.55;
+  zap.style.left=ex+'px';zap.style.top=ey+'px';zap.style.width=Math.hypot(tx-ex,ty-ey)+'px';zap.style.transform=`rotate(${Math.atan2(ty-ey,tx-ex)}rad)`;zap.hidden=false;
+  zap.animate([{opacity:1,transform:zap.style.transform+' scaleX(0)'},{opacity:1,transform:zap.style.transform+' scaleX(1)',offset:.3},{opacity:.4,offset:.5},{opacity:1,offset:.7},{opacity:1}],{duration:650});
+  await wait(560);const s=C.w*1.5;boom.style.left=(tx-s/2)+'px';boom.style.top=(ty-s*0.6)+'px';boom.style.width=s+'px';boom.src='boom.gif?r='+Date.now();boom.hidden=false;
+  await wait(120);zap.hidden=true;cop.hidden=true;car.cancel();
+  box.animate([{transform:'translate(0,0)'},{transform:'translate(3px,-2px)'},{transform:'translate(-3px,2px)'},{transform:'translate(0,0)'}],{duration:260,iterations:2});
+  await wait(900);boom.hidden=true;
+  await m.animate([{opacity:1},{opacity:0}],{duration:300,fill:'forwards'}).finished;
+  img.src='catcouch.gif?r='+Date.now();await wait(60);
+  await m.animate([{opacity:0},{opacity:1}],{duration:400}).finished;m.getAnimations().forEach(a=>a.cancel());state='couch'}
+nug.addEventListener('click',async()=>{if(busy)return;busy=true;
+ try{const W=box.clientWidth,mw=m.offsetWidth;
+  if(state==='idle'){cop.hidden=false;const cw=cop.offsetWidth;await blast(W,mw,cw)}
+  else{img.src='catbong.gif?r='+Date.now();m.style.visibility='';m.style.opacity='';arm();state='idle'}}
+ finally{busy=false}});
+})();

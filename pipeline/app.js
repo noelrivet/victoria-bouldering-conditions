@@ -1,0 +1,171 @@
+{
+const D=JSON.parse(document.getElementById('data').textContent);
+const M=D.map,K=M.k,SC=1000/((M.E-M.W)*K),H=M.h;
+const px=(lat,lon)=>[(lon-M.W)*K*SC,(M.N-lat)*SC];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const stops=[[0,[58,76,160]],[25,[64,130,190]],[50,[70,175,160]],[75,[196,214,72]],[100,[255,206,58]]];
+function col(s){for(let i=1;i<stops.length;i++)if(s<=stops[i][0]){const[a,ca]=stops[i-1],[b,cb]=stops[i],f=(s-a)/(b-a);return ca.map((v,j)=>Math.round(v+(cb[j]-v)*f))}return stops.at(-1)[1]}
+const rgb=s=>`rgb(${col(s).join(',')})`;
+const tS=t=>Math.max(0,Math.min(100,t<=3?100-5*(3-t):100-7*(t-3)));
+const hS=h=>h<=80?100:Math.max(0,100-5*(h-80));
+function score(sp,i){
+  const T=sp.T[i],RH=sp.RH[i],P=sp.P;
+  let since=0,j=i;while(j>=0&&P[j]<0.2){since++;j--}
+  const rain72=P.slice(Math.max(0,i-71),i+1).reduce((a,b)=>a+b,0);
+  const rain24=P.slice(Math.max(0,i-23),i+1).reduce((a,b)=>a+b,0);
+  const need=Math.min(72,24+4*rain72);
+  const dry=P[i]>=0.2?0:Math.min(1,since/need);
+  const ts=tS(T),hs=hS(RH),base=0.55*ts+0.45*hs,tideHigh=sp.tMax!=null&&sp.W&&sp.W[i]!=null&&sp.W[i]>sp.tMax;
+  return{T,RH,ts,hs,dry,since:j<0?null:since,need,rain24,rain72,left:Math.max(0,Math.ceil(need-since)),raining:P[i]>=0.2,tideHigh,s:tideHigh?0:Math.round(dry*base),base:Math.round(base)};
+}
+const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Vancouver',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const when=i=>fmt.format(new Date(D.hours[i]));
+const last=D.obsEnd,end=D.hours.length-1;
+let idx=last,sel=null;
+const svg=$('map');svg.setAttribute('viewBox',`0 0 1000 ${H}`);
+svg.innerHTML=`<defs><clipPath id="lc"><path d="${M.land}"/></clipPath><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8L8 0" stroke="var(--hatch)" stroke-width="1"/></pattern></defs>
+<rect width="1000" height="${H}" fill="url(#hatch)"/><path d="${M.land}" fill="var(--land)"/>
+<image id="heat" x="0" y="0" width="1000" height="${H}" preserveAspectRatio="none" clip-path="url(#lc)" opacity=".55"/>
+<image href="relief.webp" x="0" y="0" width="1000" height="${H}" preserveAspectRatio="none" clip-path="url(#lc)"/>
+<path d="${M.land}" fill="none" stroke="var(--edge)" stroke-width="1.2"/>
+${M.water.map(([n,la,lo])=>{const[x,y]=px(la,lo);return`<g class="zs" style="transform:translate(${x}px,${y}px) scale(var(--pz))"><text text-anchor="middle" class="wl">${esc(n)}</text></g>`}).join('')}
+${M.places.map(([n,la,lo,b])=>{const[x,y]=px(la,lo);return`<g class="pl zs" style="transform:translate(${x}px,${y}px) scale(var(--pz))"><circle r="3" fill="var(--ink)"/><text x="6" y="-5"${b?' class="big"':''}>${esc(n)}</text></g>`}).join('')}
+<g id="st"></g><g id="pts"></g><g id="lb"></g>
+`;
+$('st').innerHTML=D.stations.map(s=>{const[x,y]=px(s.lat,s.lon);return x>0&&x<1000&&y>0&&y<H?`<circle class="zs" style="transform:translate(${x}px,${y}px) scale(var(--pz))" r="3" fill="var(--mute)"><title>${esc(s.n)} station</title></circle>`:''}).join('');
+const vb={x:0,y:0,w:1000,h:H};let moved=false;
+function applyVB(){vb.w=Math.min(1000,Math.max(120,vb.w));vb.h=vb.w*H/1000;vb.x=Math.min(1000-vb.w,Math.max(0,vb.x));vb.y=Math.min(H-vb.h,Math.max(0,vb.y));
+  svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);svg.style.setProperty('--pz',vb.w/1000);
+  const pxPerUnit=svg.clientWidth/vb.w||1;let km=[1,2,5,10,20].find(k=>k*SC/111.32*pxPerUnit>70)||20;$('sbar').style.width=(km*SC/111.32*pxPerUnit)+'px';$('stxt').textContent=km+' km';
+  clearTimeout(applyVB.t);applyVB.t=setTimeout(labels,60);}
+function zoomAt(f,cx,cy){const r=svg.getBoundingClientRect(),fx=r.width?(cx-r.left)/r.width:.5,fy=r.height?(cy-r.top)/r.height:.5,ux=vb.x+fx*vb.w,uy=vb.y+fy*vb.h;const nw=Math.min(1000,Math.max(120,vb.w*f));vb.x=ux-(ux-vb.x)*nw/vb.w;vb.y=uy-(uy-vb.y)*nw/vb.w;vb.w=nw;applyVB()}
+svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(e.deltaY*0.0015),e.clientX,e.clientY)},{passive:false});
+const ptrs=new Map();let start=null;
+svg.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=false;start={vb:{...vb},p:[e.clientX,e.clientY],d:null};if(ptrs.size===2){const[a,b]=[...ptrs.values()];start.d=Math.hypot(a[0]-b[0],a[1]-b[1]);start.c=[(a[0]+b[0])/2,(a[1]+b[1])/2]}});
+svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId)||!start)return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);const r=svg.getBoundingClientRect();
+  if(ptrs.size===2&&start.d){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);moved=true;Object.assign(vb,start.vb);zoomAt(start.d/d,start.c[0],start.c[1]);return}
+  const dx=e.clientX-start.p[0],dy=e.clientY-start.p[1];if(Math.abs(dx)+Math.abs(dy)>5){moved=true;svg.setPointerCapture(e.pointerId)}
+  if(moved){vb.x=start.vb.x-dx/r.width*vb.w;vb.y=start.vb.y-dy/r.height*vb.h;applyVB()}});
+const up=e=>{ptrs.delete(e.pointerId);if(!ptrs.size)setTimeout(()=>moved=false,0)};
+svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
+$('zin').addEventListener('click',()=>{const r=svg.getBoundingClientRect();zoomAt(0.6,r.left+r.width/2,r.top+r.height/2)});
+$('zout').addEventListener('click',()=>{const r=svg.getBoundingClientRect();zoomAt(1/0.6,r.left+r.width/2,r.top+r.height/2)});
+$('zrs').addEventListener('click',()=>{vb.x=0;vb.y=0;vb.w=1000;applyVB()});
+new ResizeObserver(()=>applyVB()).observe(svg);
+const cv=document.createElement('canvas'),GW=250,GH=Math.round(H/4);cv.width=GW;cv.height=GH;const cx=cv.getContext('2d');
+const pos=D.spots.map(s=>px(s.lat,s.lon));
+function heat(sc){
+  const img=cx.createImageData(GW,GH),km=1000/((M.E-M.W)*K*111);
+  for(let gy=0;gy<GH;gy++)for(let gx=0;gx<GW;gx++){
+    const x=(gx+.5)*1000/GW,y=(gy+.5)*H/GH;let n=0,d=0,mn=1e9;
+    for(let k=0;k<pos.length;k++){const dx=x-pos[k][0],dy=y-pos[k][1],r=dx*dx+dy*dy+4;mn=Math.min(mn,r);const w=1/(r*r);n+=w*sc[k];d+=w}
+    const dist=Math.sqrt(mn)/km,a=Math.max(0,Math.min(1,1-(dist-3)/9)),c=col(n/d),o=(gy*GW+gx)*4;
+    img.data[o]=c[0];img.data[o+1]=c[1];img.data[o+2]=c[2];img.data[o+3]=Math.round(a*255);
+  }
+  cx.putImageData(img,0,0);$('heat').setAttribute('href',cv.toDataURL());
+}
+function render(){
+  const R=D.spots.map((sp,k)=>({sp,k,...score(sp,idx)}));
+  heat(R.map(r=>r.s));
+  const order=[...R].sort((a,b)=>b.s-a.s||b.base-a.base||a.left-b.left);
+  $('pts').innerHTML=[...R].sort((a,b)=>(a.k===sel)-(b.k===sel)||a.s-b.s).map(r=>{const[x,y]=pos[r.k],s=sel===r.k;return`<g class="spot pin" data-k="${r.k}" style="transform:translate(${x}px,${y}px) scale(calc(var(--pz) * ${s?1.25:1}))"><title>${esc(r.sp.n)}: ${r.s}/100</title><path d="M0 0 L-9 -16 A13 13 0 1 1 9 -16Z" fill="${rgb(r.s)}" stroke="var(--edge)" stroke-width="${s?3:1.5}"/><text y="-21" text-anchor="middle">${r.s}</text></g>`}).join('');
+  lastOrder=order;labels();
+  $('rank').innerHTML=order.map((r,i)=>`<li data-k="${r.k}" aria-selected="${sel===r.k}" tabindex="0"><span class="sc" style="background:${rgb(r.s)}">${r.s}</span><span><span class="nm">${esc(r.sp.n)}</span><br><span class="ar">${esc(r.sp.a)}</span></span><span class="tag">${r.raining?'raining':r.tideHigh?'tide in':r.dry<1?r.left+' h to dry':r.T.toFixed(0)+'° · '+r.RH+'%'}</span></li>`).join('');
+  $('when').textContent=when(idx)+(idx===last?' (latest reading)':idx>last?' (forecast)':' (observed)');
+  const b=order[0];
+  if(b.s>=60){$('headline').textContent=`Go climb: ${b.sp.n} leads at ${b.s}/100`;$('subline').textContent=`${b.T.toFixed(1)} °C and ${b.RH}% humidity there, and the rock has had time to dry.`}
+  else if(b.s>=20){$('headline').textContent=`Marginal at best: ${b.sp.n} tops out at ${b.s}/100`;$('subline').textContent=`${b.T.toFixed(1)} °C, ${b.RH}% humidity. ${b.dry<1?`Rock needs about ${b.left} more dry hours.`:'Humidity is the main problem.'}`}
+  else{const soon=[...R].filter(r=>!r.raining).sort((a,c)=>a.left-c.left)[0];const avg=R.reduce((a,r)=>a+r.RH,0)/R.length;$('headline').textContent=R.some(r=>r.raining)?'Too wet to climb anywhere right now':'Rock is still wet everywhere';
+    $('subline').textContent=`It's ${R[0].T.toFixed(0)} °C with about ${Math.round(avg)}% humidity across the region and ${Math.round(Math.max(...R.map(r=>r.rain72)))} mm of rain in the last 3 days. `+(soon?`Closest to dry: ${soon.sp.n}, roughly ${soon.left} dry hours away.`:'Rain was falling in the latest hour at every area.')}
+  if(idx===last){let w=null;for(const sp of D.spots){const k=D.spots.indexOf(sp);for(let i=last+1;i<=end;i++){const v=score(sp,i).s;if(v>=50&&(!w||v>w.v))w={k,i,v}}}
+    $('subline').textContent+=w?` Next good window: ${D.spots[w.k].n}, ${when(w.i)} (${w.v}/100).`:' No window scores 50 or better in the forecast yet.'}
+  if(sel==null)sel=b.k;
+  detail(R[sel]);
+}
+function detail(r){
+  const sp=r.sp,bar=(l,v,t)=>`<div class="bar"><span>${l}</span><div class="t"><i style="width:${v}%"></i></div><b>${t}</b></div>`;
+  const ser=D.hours.map((_,i)=>score(sp,i).s);
+  $('detail').innerHTML=`<div style="display:flex;gap:14px;align-items:center"><span class="sc big" style="background:${rgb(r.s)}">${r.s}<small>/100</small></span><div><h2>${esc(sp.n)}</h2><span class="ar">${esc(sp.a)} · ${sp.el} m${Math.abs(sp.corr)>=0.3?` (observed temps adjusted ${sp.corr>0?'+':''}${sp.corr} °C for height)`:''}${sp.acc==='approx'?' · location estimated from the guide\'s directions':' · coordinates from the guide'}</span></div></div>
+  <div class="bars">${bar('Temperature',r.ts,r.T.toFixed(1)+' °C')}${bar('Humidity',r.hs,r.RH+'%')}${bar('Dry rock',r.dry*100,r.raining?'raining':r.dry>=1?'dry':r.left+' h left')}</div>
+  <div class="facts">${fact('Last rain',lastRain(sp,idx))}${fact('Rain, last 48 h',sum(sp.P,idx-47,idx).toFixed(1)+' mm')}${fact(idx>last?'Humidity (forecast)':'Humidity now',r.RH+'%')}${fact('Temperature',r.T.toFixed(1)+' °C')}</div>
+  <h3 class="h3">Weather: 2 days back, today and tomorrow</h3>
+  ${days(sp)}
+  ${tideChart(sp)}
+  <h3 class="h3">Humidity over the next 6 hours</h3>
+  <div class="hum">${nextH(sp,idx)}</div>
+  <p class="note">${r.raining?'Rain in this hour, so the score is 0.':r.dry>=1?'Rock has had enough drying time.':`About ${r.left} more dry hours needed (this rock needs ~${Math.round(r.need)} h after ${r.rain72.toFixed(1)} mm in 3 days).`}</p>
+  <svg id="spark" viewBox="0 0 400 70" preserveAspectRatio="none" aria-label="Score over the last four days">${ser.map((v,i)=>`<rect x="${i*400/ser.length}" y="${66-v*0.6}" width="${400/ser.length+.3}" height="${v*0.6+1}" fill="${rgb(v)}"/>`).join('')}<line x1="${(last+1)*400/ser.length}" x2="${(last+1)*400/ser.length}" y1="0" y2="70" stroke="var(--mute)" stroke-dasharray="3 3"/><line x1="${(idx+.5)*400/ser.length}" x2="${(idx+.5)*400/ser.length}" y1="0" y2="70" stroke="var(--acc)" stroke-width="2"/></svg>
+  <p class="note" style="margin-top:4px">Score over the last 4 days and the next day (right of the dashed line is forecast).</p>
+  <p>${esc(sp.d)}</p>
+  ${sp.c.length?`<p class="note"><b>Top 50 classics here:</b> ${sp.c.map(esc).join(', ')}</p>`:''}
+  ${sp.tide?'<p class="warn">Tide-dependent beach spot: check the tide table before going.</p>':''}${sp.river?'<p class="warn">River spot: water level rises after rain.</p>':''}`;
+}
+function sum(a,i,j){let t=0;for(let k=Math.max(0,i);k<=j;k++)t+=a[k];return t}
+function fact(l,v){return`<div><span>${l}</span><b>${v}</b></div>`}
+function lastRain(sp,i){for(let k=i;k>=0;k--)if(sp.P[k]>=0.1){const h=i-k;return h===0?'Raining now':`${h} h ago<small>${when(k)}</small>`}return'Over 4 days ago'}
+function nextH(sp,i){let o='';for(let k=i+1;k<=Math.min(end,i+6);k++){const v=sp.RH[k],ok=v<=80;o+=`<div><span>${new Intl.DateTimeFormat('en-CA',{timeZone:'America/Vancouver',hour:'numeric'}).format(new Date(D.hours[k]))}</span><i style="height:${Math.max(4,v)}%;background:${ok?'#c4d648':'#4082be'}"></i><b>${v}%</b>${sp.P[k]>=0.1?`<small>${sp.P[k].toFixed(1)} mm</small>`:'<small>&nbsp;</small>'}</div>`}return o||'<p class="note">No forecast past this point.</p>'}
+const dfmt=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Vancouver',year:'numeric',month:'2-digit',day:'2-digit'});
+const dkey=i=>dfmt.format(new Date(D.hours[i]));
+const nowKey=dkey(D.obsEnd);
+let selDay=null;
+function days(sp){
+  const keys=[...new Set(D.hours.map((_,i)=>dkey(i)))];const ki=keys.indexOf(nowKey);const want=keys.slice(Math.max(0,ki-2),ki+2);
+  if(!want.includes(selDay))selDay=nowKey;
+  const lab=['2 days ago','Yesterday','Today','Tomorrow'],off=2-Math.min(2,ki);
+  const idxOf=k=>D.hours.map((_,i)=>i).filter(i=>dkey(i)===k);
+  const hf=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Vancouver',hour:'numeric'});
+  const cards=want.map((k,j)=>{const ix=idxOf(k);const T=ix.map(i=>sp.T[i]),RH=ix.map(i=>sp.RH[i]);
+    const rain=ix.reduce((a,i)=>a+sp.P[i],0),best=Math.max(...ix.map(i=>score(sp,i).s)),dry=ix.filter(i=>sp.RH[i]<=80).length;
+    const kind=ix.every(i=>i<=last)?'observed':ix.every(i=>i>last)?'forecast':'observed + forecast';
+    const nm=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Vancouver',weekday:'short',month:'short',day:'numeric'}).format(new Date(D.hours[ix[0]]));
+    return`<button type="button" class="day${k===selDay?' on':''}" data-day="${k}" aria-pressed="${k===selDay}"><span class="dl">${lab[j+off]||''}</span><b>${nm}</b><small>${kind}</small>
+    <dl><dt>Temp</dt><dd>${Math.min(...T).toFixed(0)}° to ${Math.max(...T).toFixed(0)}°</dd><dt>Humidity</dt><dd>${Math.min(...RH)}–${Math.max(...RH)}%</dd><dt>Rain</dt><dd>${rain.toFixed(1)} mm</dd><dt>Hours ≤80%</dt><dd>${dry} of ${ix.length}</dd><dt>Best score</dt><dd>${best}/100</dd></dl></button>`}).join('');
+  const all=want.flatMap(idxOf),i0=all[0],i1=all.at(-1),n=i1-i0+1,W=800,Hh=170,x=i=>(i-i0+.5)*W/n,cw=W/n;
+  const sd=idxOf(selDay),s0=sd[0],s1=sd.at(-1);
+  const frame=(y)=>{let g=`<rect x="${x(s0)-cw/2}" y="0" width="${(s1-s0+1)*cw}" height="${Hh-20}" fill="var(--acc)" opacity=".08"/>`;
+    for(let i=i0+1;i<=i1;i++)if(dkey(i)!==dkey(i-1))g+=`<line x1="${x(i)-cw/2}" x2="${x(i)-cw/2}" y1="0" y2="${Hh-20}" stroke="var(--line)"/>`;
+    want.forEach((k,j)=>{const ix=idxOf(k);g+=`<text x="${(x(ix[0])+x(ix.at(-1)))/2}" y="${Hh-4}" font-size="12" text-anchor="middle" fill="var(--mute)">${lab[j+off]||''}</text>`});
+    g+=`<line x1="${x(last)}" x2="${x(last)}" y1="0" y2="${Hh-20}" stroke="var(--ink)" stroke-width="1.5"/><text x="${x(last)+4}" y="12" font-size="12" fill="var(--ink)">now</text>`;return g};
+  const pl=(f,y)=>sp[f].slice(i0,i1+1).map((v,k)=>`${x(i0+k).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  // humidity chart
+  const lo=Math.min(50,...sp.RH.slice(i0,i1+1)),yR=h=>Hh-24-(h-lo)*(Hh-40)/(100-lo);
+  let g1=frame();
+  for(let i=i0;i<=i1;i++)if(sp.P[i]>0){const hh=Math.min(50,sp.P[i]*15);g1+=`<rect x="${x(i)-cw/2}" y="${Hh-20-hh}" width="${cw}" height="${hh}" fill="#4082be" opacity=".35"/>`}
+  g1+=`<line x1="0" x2="${W}" y1="${yR(80)}" y2="${yR(80)}" stroke="#4082be" stroke-dasharray="4 4"/><text x="4" y="${yR(80)-4}" font-size="12" fill="#4082be">80% humidity</text><polyline points="${pl('RH',yR)}" fill="none" stroke="#4082be" stroke-width="2"/>`;
+  // temp chart
+  const tv=sp.T.slice(i0,i1+1),tl=Math.floor(Math.min(0,...tv)),th=Math.ceil(Math.max(12,...tv)),yT=t=>Hh-24-(t-tl)*(Hh-40)/(th-tl);
+  let g2=frame();
+  for(let t=Math.ceil(tl/5)*5;t<=th;t+=5)g2+=`<text x="${W-4}" y="${yT(t)-3}" font-size="11" text-anchor="end" fill="var(--mute)">${t}°</text><line x1="0" x2="${W}" y1="${yT(t)}" y2="${yT(t)}" stroke="var(--line)" stroke-width=".5"/>`;
+  g2+=`<line x1="0" x2="${W}" y1="${yT(3)}" y2="${yT(3)}" stroke="#d9462b" stroke-dasharray="4 4"/><text x="4" y="${yT(3)-4}" font-size="12" fill="#d9462b">3 °C ideal</text><polyline points="${pl('T',yT)}" fill="none" stroke="#d9462b" stroke-width="2"/>`;
+  const hrs=sd.map(i=>`<div class="${i===last?'now':''}${i>last?' fc':''}"><span>${hf.format(new Date(D.hours[i]))}</span><b>${sp.T[i].toFixed(0)}°</b><b style="color:${sp.RH[i]<=80?'#7a9a10':'#4082be'}">${sp.RH[i]}%</b><small>${sp.P[i]>=0.1?sp.P[i].toFixed(1):''}</small></div>`).join('');
+  return`<div class="days">${cards}</div>
+  <h3 class="h3">Humidity</h3><svg class="wx" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Hourly humidity and rain">${g1}</svg>
+  <h3 class="h3">Temperature</h3><svg class="wx" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Hourly temperature">${g2}</svg>
+  <p class="note">Shaded bars are rain per hour. Left of "now" is measured, right is forecast. The highlighted band is the day you picked above.</p>
+  <h3 class="h3">Hour by hour: ${lab[want.indexOf(selDay)+off]||selDay}</h3>
+  <div class="hours scroll"><div class="hl"><span>Time</span><b>Temp</b><b>Humidity</b><small>Rain mm</small></div>${hrs}</div>`;
+}
+let lastOrder=[];
+function labels(){const z=1000/vb.w,placed=[];let lb='';
+  for(const r of lastOrder){const[x,y]=pos[r.k];if(x<vb.x||x>vb.x+vb.w||y<vb.y||y>vb.y+vb.h)continue;if(placed.some(([a,b])=>Math.abs(a-x)*z<110&&Math.abs(b-y)*z<18))continue;placed.push([x,y]);lb+=`<g class="zs" style="transform:translate(${x}px,${y}px) scale(var(--pz))"><text class="lbl" x="14" y="-16">${esc(r.sp.n)}</text></g>`}
+  $('lb').innerHTML=lb;}
+function tideChart(sp){if(!sp.W)return'';const keys=[...new Set(D.hours.map((_,i)=>dkey(i)))],ki=keys.indexOf(nowKey),want=keys.slice(Math.max(0,ki-2),ki+2);
+  const ix=D.hours.map((_,i)=>i).filter(i=>want.includes(dkey(i))),i0=ix[0],i1=ix.at(-1),n=i1-i0+1,W=800,Hh=150,x=i=>(i-i0+.5)*W/n;
+  const v=sp.W.slice(i0,i1+1).filter(a=>a!=null),mx=Math.max(3.5,...v),y=h=>Hh-20-h*(Hh-36)/mx;
+  let g='';if(sp.tMax!=null){g+=`<rect x="0" y="0" width="${W}" height="${y(sp.tMax)}" fill="#4082be" opacity=".1"/><line x1="0" x2="${W}" y1="${y(sp.tMax)}" y2="${y(sp.tMax)}" stroke="#4082be" stroke-dasharray="4 4"/><text x="4" y="${y(sp.tMax)-4}" font-size="12" fill="#4082be">${sp.tMax} m: climbable below this line</text>`}
+  for(let i=i0+1;i<=i1;i++)if(dkey(i)!==dkey(i-1))g+=`<line x1="${x(i)}" x2="${x(i)}" y1="0" y2="${Hh-20}" stroke="var(--line)"/>`;
+  g+=`<polyline points="${sp.W.slice(i0,i1+1).map((w,k)=>w==null?'':`${x(i0+k).toFixed(1)},${y(w).toFixed(1)}`).join(' ')}" fill="none" stroke="#1d6a8c" stroke-width="2"/><line x1="${x(last)}" x2="${x(last)}" y1="0" y2="${Hh-20}" stroke="var(--ink)" stroke-width="1.5"/><text x="${x(last)+4}" y="12" font-size="12" fill="var(--ink)">now</text>`;
+  if(idx>=i0&&idx<=i1&&sp.W[idx]!=null)g+=`<circle cx="${x(idx)}" cy="${y(sp.W[idx])}" r="4" fill="#1d6a8c"/>`;
+  const cur=sp.W[idx];
+  return`<h3 class="h3">Tide at ${esc(sp.tSt)}: ${cur==null?'n/a':cur.toFixed(1)+' m'}${sp.tMax!=null&&cur!=null?(cur>sp.tMax?' (too high to climb)':' (low enough)'):''}</h3><svg class="wx" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Tide height">${g}</svg>${sp.tMax==null?'<p class="note">The guide gives no tide cut-off here, so the tide is shown but not scored.</p>':''}`}
+function pick(e){if(moved)return;const dy=e.target.closest('[data-day]');if(dy){selDay=dy.dataset.day;render();return}const t=e.target.closest('[data-k]');if(t){sel=+t.dataset.k;render()}}
+svg.addEventListener('click',pick);$('detail').addEventListener('click',pick);$('rank').addEventListener('click',pick);
+$('rank').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}});
+const sl=$('t');sl.max=end;sl.value=idx;
+sl.addEventListener('input',()=>{idx=+sl.value;render()});
+$('now').addEventListener('click',()=>{idx=last;sl.value=idx;render()});
+const rc=$('ramp').getContext('2d');for(let i=0;i<200;i++){rc.fillStyle=rgb(i/2);rc.fillRect(i,0,1,12)}
+$('foot').textContent=`Updated ${when(last)} · Observed weather: Environment Canada stations (${D.stations.length}), hourly from ${when(0)} to ${when(last)} Pacific. Forecast to ${when(end)}: MET Norway Locationforecast. Areas: Greater Victoria Bouldering guide. Map: OpenStreetMap coastline, AWS Terrain Tiles relief.`;
+applyVB();render();
+}

@@ -1,0 +1,511 @@
+[
+{
+"n": "Cyberia",
+"a": "Highlands / Hartland",
+"lat": 48.526277,
+"lon": -123.457013,
+"acc": "guide",
+"d": "Glassy, low-friction rock; the guide's 'premiere' Victoria area. Short approach from Hartland Ave.",
+"c": [
+"Channel 2 V2",
+"Taj Mahal V2",
+"Jack be Nimble V3",
+"Twilight Games V4",
+"Obey My Slopers V4/5",
+"Time to Fly V6",
+"Alzheimer\u2019s Toro V6",
+"Cyber Green V8",
+"The Iron Curtain V8",
+"A Moveable Feast V9",
+"Premonition V11"
+],
+"tide": false,
+"river": false,
+"el": 118,
+"tideSt": null
+},
+{
+"n": "Head Cut Off Cliff",
+"a": "Munn Rd powerlines",
+"lat": 48.493,
+"lon": -123.4605,
+"acc": "approx",
+"d": "Sharp granodiorite with incredible friction. First ascent of the classic was done in the rain.",
+"c": [
+"This Way to Get Your Head Cut Off V5",
+"The Gallows V8",
+"The Gallows Low V9",
+"The Rack Sit V11"
+],
+"tide": false,
+"river": false,
+"el": 80,
+"tideSt": null
+},
+{
+"n": "Hundred Acre Wood",
+"a": "Munn Rd powerlines",
+"lat": 48.4924,
+"lon": -123.4614,
+"acc": "approx",
+"d": "Novice to moderate problems ~100 m from Head Cut Off Cliff, just inside the forest.",
+"c": [],
+"tide": false,
+"river": false,
+"el": 92,
+"tideSt": null
+},
+{
+"n": "Body Boulder",
+"a": "Munn Rd powerlines",
+"lat": 48.490806,
+"lon": -123.460528,
+"acc": "guide",
+"d": "Overhanging V5s past the hydro hut.",
+"c": [],
+"tide": false,
+"river": false,
+"el": 91,
+"tideSt": null
+},
+{
+"n": "Francis King Wall",
+"a": "Munn Rd",
+"lat": 48.489384,
+"lon": -123.446006,
+"acc": "guide",
+"d": "Forest wall off Centennial Trail, home of the Francis King Traverse V11.",
+"c": [
+"What Lies Beneath V6",
+"Old Muscle V9"
+],
+"tide": false,
+"river": false,
+"el": 86,
+"tideSt": null
+},
+{
+"n": "Lone Boulder",
+"a": "Munn Rd",
+"lat": 48.488233,
+"lon": -123.452858,
+"acc": "guide",
+"d": "Single boulder across the powerline cut.",
+"c": [],
+"tide": false,
+"river": false,
+"el": 85,
+"tideSt": null
+},
+{
+"n": "Pike Lake Boulder",
+"a": "Munn Rd powerlines",
+"lat": 48.496,
+"lon": -123.464,
+"acc": "approx",
+"d": "Tall problems, mixed rock quality, overgrown approach.",
+"c": [
+"Left Crack V2"
+],
+"tide": false,
+"river": false,
+"el": 81,
+"tideSt": null
+},
+{
+"n": "Mt Work",
+"a": "Highlands",
+"lat": 48.523126,
+"lon": -123.482797,
+"acc": "guide",
+"d": "Several small granodiorite sectors on Mt Work's southern slopes (Swamp Boy, Harvest, Madness, Carefree Highway).",
+"c": [],
+"tide": false,
+"river": false,
+"el": 277,
+"tideSt": null
+},
+{
+"n": "Millstream Boulders",
+"a": "Millstream / Lost Lake Rd",
+"lat": 48.487907,
+"lon": -123.502312,
+"acc": "guide",
+"d": "Large, recently developed area in the powerlines (Quote the Raven, Green Destiny, Swiftsure sectors).",
+"c": [
+"The Garden V5",
+"Boomshakalaka V6",
+"Quote the Raven V10"
+],
+"tide": false,
+"river": false,
+"el": 122,
+"tideSt": null
+},
+{
+"n": "Scafe Hill",
+"a": "Highlands / Westoby Rd",
+"lat": 48.487266,
+"lon": -123.483265,
+"acc": "guide",
+"d": "Artifact Wall, Velvet Knolls, Block Tower, Archipelago and Vigilante walls.",
+"c": [
+"Un Poco De Nada V4",
+"Persistence of Memory V5",
+"Northern Quarter V10",
+"Whispers V10"
+],
+"tide": false,
+"river": false,
+"el": 65,
+"tideSt": null
+},
+{
+"n": "Petropolis",
+"a": "Malahat viewpoint trail",
+"lat": 48.546621,
+"lon": -123.518932,
+"acc": "guide",
+"d": "Dozens of big mossy boulders, ~40 min approach. Bring a wire brush.",
+"c": [
+"Five Little Birds V3"
+],
+"tide": false,
+"river": false,
+"el": 205,
+"tideSt": null
+},
+{
+"n": "Cordova Bay (Timber Lane)",
+"a": "Cordova Bay beach",
+"lat": 48.507526,
+"lon": -123.352588,
+"acc": "guide",
+"d": "Overhanging beach cliff, tide-affected. The Mechanic V10.",
+"c": [
+"Timber Lane",
+"Lanky Variation V7",
+"Nautical Disaster V7",
+"The Mechanic V10"
+],
+"tide": true,
+"river": false,
+"el": 5,
+"tideSt": [
+"07140",
+"Finnerty Cove",
+1.6
+]
+},
+{
+"n": "Fleming Beach",
+"a": "Esquimalt",
+"lat": 48.416,
+"lon": -123.4125,
+"acc": "approx",
+"d": "Classic eliminates on the overhang plus short boulders by the top-rope trail.",
+"c": [],
+"tide": true,
+"river": false,
+"el": 0,
+"tideSt": null
+},
+{
+"n": "Feisty Rock",
+"a": "Prospect Lake",
+"lat": 48.5185,
+"lon": -123.4245,
+"acc": "approx",
+"d": "Small cliff, excellent rock, ridiculously easy access from Prospect Lake Elementary.",
+"c": [
+"Feisty V3"
+],
+"tide": false,
+"river": false,
+"el": 91,
+"tideSt": null
+},
+{
+"n": "Mt Doug",
+"a": "Saanich",
+"lat": 48.490533,
+"lon": -123.353697,
+"acc": "guide",
+"d": "Doug Wall (overhanging granodiorite) and the Roadside Boulder.",
+"c": [
+"Western Conference Finals V6"
+],
+"tide": false,
+"river": false,
+"el": 95,
+"tideSt": null
+},
+{
+"n": "Utgaard Boulder",
+"a": "Bear Hill",
+"lat": 48.544,
+"lon": -123.4085,
+"acc": "approx",
+"d": "20 ft slab near the Bear Hill summit; mossy, bring a brush.",
+"c": [
+"Toothgrinder V3"
+],
+"tide": false,
+"river": false,
+"el": 131,
+"tideSt": null
+},
+{
+"n": "Mt Newton",
+"a": "John Dean Park",
+"lat": 48.615582,
+"lon": -123.443732,
+"acc": "guide",
+"d": "Four boulders off the trails; parking coordinates from the guide.",
+"c": [
+"V.Q.A. V4"
+],
+"tide": false,
+"river": false,
+"el": 249,
+"tideSt": null
+},
+{
+"n": "Mt Wells",
+"a": "Langford / Humpback Rd",
+"lat": 48.4455,
+"lon": -123.542,
+"acc": "approx",
+"d": "Caves and boulders below the Mt Wells sport crags. Rib Eye V9.",
+"c": [
+"Rib Eye V9"
+],
+"tide": false,
+"river": false,
+"el": 136,
+"tideSt": null
+},
+{
+"n": "Wasteland Boulder",
+"a": "Langford / Leigh Rd",
+"lat": 48.452354,
+"lon": -123.518789,
+"acc": "guide",
+"d": "Wasteland Arete V4/5, a mega classic.",
+"c": [
+"Wasteland Arete V4/5"
+],
+"tide": false,
+"river": false,
+"el": 115,
+"tideSt": null
+},
+{
+"n": "Happy Valley Boulders",
+"a": "Happy Valley",
+"lat": 48.424297,
+"lon": -123.524105,
+"acc": "guide",
+"d": "Skye's Stump and Hidden Heights areas.",
+"c": [],
+"tide": false,
+"river": false,
+"el": 140,
+"tideSt": null
+},
+{
+"n": "Sooke Potholes",
+"a": "Sooke River",
+"lat": 48.427,
+"lon": -123.7115,
+"acc": "approx",
+"d": "River walls and deep-water solos near parking lot #3.",
+"c": [],
+"tide": false,
+"river": true,
+"el": 50,
+"tideSt": null
+},
+{
+"n": "Boulder City",
+"a": "Sooke Hills Wilderness",
+"lat": 48.416692,
+"lon": -123.58433,
+"acc": "guide",
+"d": "Big highballs in the Sugarloaf Wilderness; Double Espresso V10.",
+"c": [
+"Double Espresso V10"
+],
+"tide": false,
+"river": false,
+"el": 136,
+"tideSt": null
+},
+{
+"n": "Otter Point",
+"a": "Otter Point",
+"lat": 48.357793,
+"lon": -123.822481,
+"acc": "guide",
+"d": "Sea-side arete and cracks at the tip of Otter Point.",
+"c": [
+"Otter Point Arete V1",
+"Uncut Gems V12"
+],
+"tide": true,
+"river": false,
+"el": 5,
+"tideSt": [
+"07020",
+"Sooke",
+null
+]
+},
+{
+"n": "Green Cave",
+"a": "Near Jordan River",
+"lat": 48.406,
+"lon": -124.006,
+"acc": "approx",
+"d": "Some of the best rock on the South Island; tide- and sand-level dependent.",
+"c": [
+"Bronze Age Gymnastics V5",
+"Van Gogh V10",
+"Three Three Three V11",
+"The Haunting V12"
+],
+"tide": true,
+"river": false,
+"el": 0,
+"tideSt": [
+"07010",
+"Point No Point",
+2.0
+]
+},
+{
+"n": "Flea Beach",
+"a": "Shirley",
+"lat": 48.383,
+"lon": -123.9075,
+"acc": "approx",
+"d": "Play of Light V9; tide must be 1.7 m or lower.",
+"c": [
+"Play of Light V9"
+],
+"tide": true,
+"river": false,
+"el": 5,
+"tideSt": [
+"07013",
+"Sheringham Point",
+1.7
+]
+},
+{
+"n": "Sombrio",
+"a": "Sombrio Beach",
+"lat": 48.496,
+"lon": -124.287,
+"acc": "approx",
+"d": "Sandstone beach cave and sea stack; tide below 2.7 m for the cave. No cell service.",
+"c": [
+"Sombrio Sea Stack Routes V0-4",
+"Abdominator V8",
+"Hemingway Short Story V9",
+"Examplino V9/10"
+],
+"tide": true,
+"river": false,
+"el": 5,
+"tideSt": [
+"08525",
+"Port Renfrew",
+2.7
+]
+},
+{
+"n": "Jordan River (Babylon)",
+"a": "Jordan River",
+"lat": 48.432291,
+"lon": -124.05138,
+"acc": "guide",
+"d": "River-polished basalt boulders; parking coordinates from the guide.",
+"c": [
+"Resonant Magician V9"
+],
+"tide": false,
+"river": true,
+"el": 30,
+"tideSt": null
+},
+{
+"n": "Government House Bluffs",
+"a": "Rockland",
+"lat": 48.41626,
+"lon": -123.33968,
+"acc": "guide",
+"d": "In-town easy highballs; rock is friable up high.",
+"c": [],
+"tide": false,
+"river": false,
+"el": 22,
+"tideSt": null
+},
+{
+"n": "Gonzales Hill",
+"a": "Walbran Park",
+"lat": 48.411402,
+"lon": -123.319985,
+"acc": "guide",
+"d": "Short orange overhang by the stone pyramid.",
+"c": [],
+"tide": false,
+"river": false,
+"el": 48,
+"tideSt": null
+},
+{
+"n": "Saxe Point",
+"a": "Esquimalt",
+"lat": 48.4219224,
+"lon": -123.4162429,
+"acc": "guide",
+"d": "In-town rock with a few good lines.",
+"c": [],
+"tide": true,
+"river": false,
+"el": 5,
+"tideSt": null
+},
+{
+"n": "Gordon's Beach",
+"a": "West Coast Rd",
+"lat": 48.363415,
+"lon": -123.830071,
+"acc": "guide",
+"d": "Little information; some boulders on the beach.",
+"c": [],
+"tide": true,
+"river": false,
+"el": 3,
+"tideSt": [
+"07013",
+"Sheringham Point",
+null
+]
+},
+{
+"n": "Muir Creek (Lost World)",
+"a": "Muir Creek",
+"lat": 48.399783,
+"lon": -123.873018,
+"acc": "guide",
+"d": "Boulder field developed mainly by Sharka and James.",
+"c": [],
+"tide": true,
+"river": false,
+"el": 53,
+"tideSt": null
+}
+]

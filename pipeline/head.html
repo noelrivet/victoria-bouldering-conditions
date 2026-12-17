@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Victoria bouldering conditions</title>
+<meta name="claude:search" content="A conditions heat map for bouldering areas around Greater Victoria and the Juan de Fuca coast on southern Vancouver Island. Each area from a local bouldering guide is placed on a map and scored from recent temperature, humidity and rainfall, with a slider to scrub back through the last four days. Like a climbing weather forecast or friction meter.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&family=Fraunces:opsz,wght@9..144,600;9..144,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efe9dc,#1b1a17);--ink:light-dark(#1d1f1c,#efe9dc);--mute:light-dark(#5b5d56,#a7a294);--sea:light-dark(#b9d2d6,#1d2b2e);--hatch:light-dark(#9fbcc2,#2c4146);--land:light-dark(#f3ecdc,#2b2924);--edge:light-dark(#1d1f1c,#cfc7b3);--card:light-dark(#fffdf7,#24221e);--line:light-dark(#d6ccb6,#3a3730);--acc:#d9462b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+header,main,footer{max-width:1240px;margin:0 auto;padding:0 18px}
+header{padding-top:26px}
+h1{font-family:Fraunces,serif;font-size:clamp(30px,4.6vw,50px);line-height:1.05;font-weight:800;margin:0 0 8px;max-width:22ch}
+.sub{color:var(--mute);margin:0 0 18px;max-width:70ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.mapbox{background:var(--sea);border:2px solid var(--ink);border-radius:4px;overflow:hidden;position:relative}
+svg#map{display:block;width:100%;height:auto;touch-action:none;cursor:grab;--pz:1}svg#map:active{cursor:grabbing}
+.zbtn{position:absolute;top:10px;left:10px;display:flex;flex-direction:column;gap:6px;z-index:2}.zbtn button{width:44px;height:44px;padding:0;font-size:22px;font-weight:700;border:2px solid var(--ink);background:var(--card)}
+.north{position:absolute;top:10px;right:14px;color:var(--ink);pointer-events:none}
+.sbar{position:absolute;left:14px;bottom:12px;font-size:12px;pointer-events:none}.sbar div{height:6px;background:var(--ink);border:1px solid var(--ink);margin-bottom:2px}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 0}
+.ctrl label{font-weight:600}
+input[type=range]{flex:1 1 260px;accent-color:var(--acc);height:44px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#when{font-variant-numeric:tabular-nums;font-weight:700}
+.legend{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.ramp{width:200px;height:12px;border-radius:6px}
+ol#rank{list-style:none;margin:0;padding:0;max-height:640px;overflow:auto;border-top:3px solid var(--ink)}
+ol#rank li{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+ol#rank li[aria-selected=true]{background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.sc{font-weight:800;font-size:20px;text-align:center;border-radius:5px;padding:4px 0;color:#111}
+.nm{font-weight:600;line-height:1.2}.ar{font-size:13px;color:var(--mute)}
+.tag{font-size:13px;color:var(--mute);text-align:right}
+#detail{background:var(--card);border:2px solid var(--ink);border-radius:8px;padding:16px;margin-top:18px;box-shadow:0 6px 0 var(--ink)}
+#detail h2{margin:0;font-family:Fraunces,serif;font-size:28px;line-height:1.1}
+.bars{display:grid;gap:8px;margin:14px 0}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 92px;gap:8px;align-items:center;font-size:14px}
+.bar div.t{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bar div.t i{display:block;height:100%;background:var(--acc)}
+.bar b{text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:14px;color:var(--mute)}
+.warn{font-size:14px;border-left:3px solid var(--acc);padding-left:10px;margin:8px 0}
+svg text{font-family:Archivo,sans-serif}
+.lbl{font-size:12px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:3px;pointer-events:none}
+.spot{cursor:pointer}
+.wl{font-family:Fraunces,serif;font-size:16px;font-style:italic;fill:light-dark(#3f6670,#8fb3bd)}
+.pin text{font-weight:800;font-size:12px;pointer-events:none;fill:#111}
+.pl rect{fill:var(--ink)}.pl text{font-size:12px;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:3px}.pl text.big{font-size:15px;font-weight:700;fill:var(--ink)}
+section{margin:34px 0}
+section h2{font-family:Fraunces,serif;font-size:28px;margin:0 0 10px;line-height:1.15}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.rules div{border-top:3px solid var(--ink);padding-top:8px}
+.rules h3{margin:0 0 4px;font-size:17px}
+.rules p{margin:0;font-size:15px}
+#detail .big{font-size:30px;width:84px;line-height:1}#detail .big small{display:block;font-size:12px;font-weight:600}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.facts div{border-top:2px solid var(--ink);padding-top:4px}.facts span{display:block;font-size:13px;color:var(--mute)}.facts b{font-size:20px;line-height:1.2}.facts small{display:block;font-size:13px;color:var(--mute);font-weight:400}
+.h3{font-size:16px;margin:10px 0 6px}
+.hum{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;align-items:end;height:130px}
+.hum div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:13px}
+.hum i{width:70%;border-radius:4px 4px 0 0;display:block;max-height:70px}.hum b{font-variant-numeric:tabular-nums}.hum small,.hum span{color:var(--mute);font-size:12px}
+.days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:560px){.days{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.day{border:1px solid var(--line);border-radius:6px;padding:8px;font-size:13px;text-align:left;min-height:0;background:var(--card);color:var(--ink);cursor:pointer;display:block;width:100%}.day.on{border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--card))}
+.day .dl{display:block;color:var(--mute)}.day b{display:block;font-size:15px}.day small{color:var(--mute)}
+.day dl{margin:6px 0 0;display:grid;grid-template-columns:auto auto;gap:2px 6px}.day dt{color:var(--mute)}.day dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.hours{display:flex;gap:2px;padding-bottom:6px}.hours div{flex:none;width:50px;display:grid;gap:2px;text-align:center;font-size:13px;padding:4px 0;border-radius:4px}
+.hours .hl{width:72px;text-align:left;color:var(--mute)}.hours .hl b{font-weight:400}.hours span,.hours small{color:var(--mute);font-size:12px;min-height:16px}.hours b{font-variant-numeric:tabular-nums}
+.hours .now{outline:2px solid var(--ink)}.hours .fc{background:color-mix(in srgb,var(--line) 40%,transparent)}
+svg.wx{width:100%;height:auto;display:block;margin-top:10px}
+#spark{width:100%;height:70px;display:block}
+footer{padding-bottom:40px;font-size:14px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<h1 id="headline">Reading the rock…</h1>
+<p class="sub" id="subline">Scores combine temperature (ideal 3 °C), humidity (ideal under 80%) and how long the rock has had to dry since the last rain.</p>
+</header>
+<main>
+<div class="grid">
+<div>
+<div class="mapbox"><div class="zbtn"><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zout" type="button" aria-label="Zoom out">−</button><button id="zrs" type="button" aria-label="Reset zoom">⤢</button></div><div class="north" aria-hidden="true"><svg viewBox="-10 -20 20 46" width="22" height="50"><path d="M0 -18 L7 6 L0 1 L-7 6Z" fill="currentColor"/><text y="22" text-anchor="middle" font-size="13" font-weight="800" fill="currentColor">N</text></svg></div><div class="sbar"><div id="sbar"></div><span id="stxt"></span></div><svg id="map" role="img" aria-label="Map of southern Vancouver Island with bouldering areas coloured by conditions score"></svg></div>
+<div class="ctrl">
+<label for="t">Conditions at</label><span id="when"></span>
+<input id="t" type="range" min="0" max="95" step="1" aria-label="Time">
+<button id="now" type="button">Latest</button>
+</div>
+<div class="legend"><span>Score out of 100: 0 wet / no-go</span><canvas class="ramp" id="ramp" width="200" height="12"></canvas><span>100 prime</span><span>· dots are weather stations</span></div>
+<div id="detail"></div>
+</div>
+<div>
+<ol id="rank" aria-label="Areas ranked by score"></ol>
+</div>
+</div>
+<section>
+<h2>How each area is scored</h2>
+<p>Every area gets a climbing score from 0 to 100: 100 means ideal friction weather on dry rock, 0 means it is raining or the rock is still soaked. Click any spot on the map or in the list to see its rain history and humidity forecast.</p>
+<div class="rules">
+<div><h3>Temperature, 55% of the score</h3><p>Full marks at 3 °C. Colder loses 5 points per degree (better friction, but miserable hands). Warmer loses 7 points per degree, because grease is worse than numb fingers.</p></div>
+<div><h3>Humidity, 45% of the score</h3><p>Full marks at 80% or below. Above 80%, each extra point of humidity costs 5, so 90% scores 50 and 100% scores zero.</p></div>
+<div><h3>Tide, for beach spots</h3><p>Where the guide gives a cut-off (Cordova Bay 1.6 m, Flea Beach 1.7 m, Green Cave 2.0 m, Sombrio cave 2.7 m), hours above it score zero. Predictions come from Fisheries and Oceans Canada.</p></div>
+<div><h3>Dry rock, a multiplier</h3><p>Rain in the last hour means zero. Otherwise rock needs 24 dry hours plus 4 more for every millimetre that fell in the previous 3 days (up to 72 h). The score scales by how much of that drying time has passed.</p></div>
+</div>
+<p class="note">Weather at each area is estimated from the nearest Environment Canada stations, weighted by distance, so treat the far west coast (Sombrio, Jordan River) as a rougher guess, since it is far from a rain gauge. Measured temperatures are adjusted for each spot's height (0.65 °C colder per 100 m above the stations); forecast temperatures already account for height. Beach spots also depend on the tide and river spots on water level, which are not scored.</p>
+</section>
+</main>
+<footer id="foot"></footer>

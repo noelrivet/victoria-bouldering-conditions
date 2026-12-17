@@ -21,7 +21,7 @@ function score(sp,i){
 }
 const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Vancouver',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 const when=i=>fmt.format(new Date(D.hours[i]));
-const last=D.obsEnd,end=D.hours.length-1;
+let last=D.obsEnd,end=D.hours.length-1;
 let idx=last,sel=null;
 const svg=$('map');svg.setAttribute('viewBox',`0 0 1000 ${H}`);
 svg.innerHTML=`<defs><clipPath id="lc"><path d="${M.land}"/></clipPath><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8L8 0" stroke="var(--hatch)" stroke-width="1"/></pattern></defs>
@@ -112,7 +112,7 @@ function lastRain(sp,i){for(let k=i;k>=0;k--)if(sp.P[k]>=0.1){const h=i-k;return
 function nextH(sp,i){let o='';for(let k=i+1;k<=Math.min(end,i+6);k++){const v=sp.RH[k],ok=v<=80;o+=`<div><span>${new Intl.DateTimeFormat('en-CA',{timeZone:'America/Vancouver',hour:'numeric'}).format(new Date(D.hours[k]))}</span><i style="height:${Math.max(4,v)}%;background:${ok?'#c4d648':'#4082be'}"></i><b>${v}%</b>${sp.P[k]>=0.1?`<small>${sp.P[k].toFixed(1)} mm</small>`:'<small>&nbsp;</small>'}</div>`}return o||'<p class="note">No forecast past this point.</p>'}
 const dfmt=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Vancouver',year:'numeric',month:'2-digit',day:'2-digit'});
 const dkey=i=>dfmt.format(new Date(D.hours[i]));
-const nowKey=dkey(D.obsEnd);
+let nowKey=dkey(D.obsEnd);
 let selDay=null;
 function days(sp){
   const keys=[...new Set(D.hours.map((_,i)=>dkey(i)))];const ki=keys.indexOf(nowKey);const want=keys.slice(Math.max(0,ki-2),ki+5);
@@ -172,6 +172,54 @@ const sl=$('t');sl.max=end;sl.value=idx;
 sl.addEventListener('input',()=>{idx=+sl.value;render()});
 $('now').addEventListener('click',()=>{idx=last;sl.value=idx;render()});
 const rc=$('ramp').getContext('2d');for(let i=0;i<200;i++){rc.fillStyle=rgb(i/2);rc.fillRect(i,0,1,12)}
-$('foot').textContent=`Updated ${when(last)} · Observed weather: Environment Canada stations (${D.stations.length}), hourly from ${when(0)} to ${when(last)} Pacific. Forecast to ${when(end)}: MET Norway Locationforecast. Areas: Greater Victoria Bouldering guide. Map: OpenStreetMap coastline, AWS Terrain Tiles relief.`;
+function setFoot(){$('foot').textContent=`Updated ${when(last)} · Observed weather: Environment Canada stations (${D.stations.length}), hourly from ${when(0)} to ${when(last)} Pacific. Forecast to ${when(end)}: MET Norway Locationforecast. Areas: Greater Victoria Bouldering guide. Map: OpenStreetMap coastline, AWS Terrain Tiles relief.`;}
+setFoot();
 applyVB();render();
+
+// ---- live refresh (works where the page may fetch: e.g. GitHub Pages) ----
+const HR=3600e3,iso=t=>new Date(t).toISOString().slice(0,13)+':00:00Z';
+async function jget(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status+' '+u.split('?')[0]);return r.json()}
+async function pool(items,n,fn,tick){const out=new Array(items.length);let i=0,done=0;await Promise.all(Array.from({length:n},async()=>{while(i<items.length){const k=i++;out[k]=await fn(items[k]);tick&&tick(++done,items.length)}}));return out}
+function idwAt(stns,lat,lon,f){let n=0,d=0;for(const s of stns){const v=s[f];if(v==null)continue;const dx=(lat-s.lat)*111,dy=(lon-s.lon)*111*Math.cos(48.5*Math.PI/180),w=1/Math.max(Math.hypot(dx,dy),1)**2;n+=w*v;d+=w}return d?n/d:null}
+async function refreshData(stat){
+  const lastObs=Date.parse(D.hours[last]),nowH=Math.floor(Date.now()/HR)*HR,want=[];
+  for(let t=lastObs+HR;t<=nowH&&want.length<48;t+=HR)want.push(t);
+  stat('Fetching new observations…');
+  const obs=await pool(want,6,async t=>{const q=new URLSearchParams({f:'json',bbox:'-124.45,48.25,-123.2,48.75',datetime:iso(t),limit:300});try{const d=await jget('https://api.weather.gc.ca/collections/swob-realtime/items?'+q);const by={};
+      for(const f of d.features){const p=f.properties,n=p['stn_nam-value'];if(!n||/MALAHAT|KELP/.test(n))continue;const m=p.id.includes('minute'),o=by[n]||(by[n]={lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]});
+        for(const[k,src]of[['T','air_temp'],['RH','rel_hum'],['P',p.pcpn_amt_pst1hr!=null?'pcpn_amt_pst1hr':'rnfl_amt_pst1hr']]){const v=p[src];if(v==null||(k==='P'&&v<0))continue;if(o[k]==null||!m)o[k]=v}}
+      return Object.values(by).filter(s=>s.T!=null)}catch(e){return[]}},(a,b)=>stat(`Observations ${a}/${b}`));
+  let nObs=0;while(nObs<obs.length&&obs[nObs].length)nObs++;
+  const obsT=want.slice(0,nObs);
+  stat('Fetching forecasts…');
+  const tz='America/Vancouver',dk=new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'});
+  const newLast=obsT.length?obsT.at(-1):lastObs;
+  const today=dk.format(new Date(newLast));let lim=newLast;while(true){const k=dk.format(new Date(lim+HR));const days=(Date.parse(k)-Date.parse(today))/864e5;if(days>=5)break;lim+=HR}
+  const fcs=await pool(D.spots,6,async sp=>{const d=await jget(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${sp.lat.toFixed(4)}&lon=${sp.lon.toFixed(4)}&altitude=${Math.max(0,Math.round(sp.el||0))}`);
+    const inst=new Map(),rain=new Map();for(const ts of d.properties.timeseries){const t=Date.parse(ts.time),x=ts.data.instant.details;inst.set(t,[x.air_temperature,x.relative_humidity]);
+      if(ts.data.next_1_hours)rain.set(t,ts.data.next_1_hours.details.precipitation_amount||0);else if(ts.data.next_6_hours){const a=(ts.data.next_6_hours.details.precipitation_amount||0)/6;for(let k=0;k<6;k++)if(!rain.has(t+k*HR))rain.set(t+k*HR,a)}}
+    const ks=[...inst.keys()].sort((a,b)=>a-b),out=new Map();
+    for(let t=ks[0];t<=ks.at(-1);t+=HR){let v=inst.get(t);if(!v){const lo=ks.filter(k=>k<t).at(-1),hi=ks.find(k=>k>t),f=(t-lo)/(hi-lo);v=inst.get(lo).map((a,j)=>a+(inst.get(hi)[j]-a)*f)}out.set(t,[v[0],v[1],rain.get(t)||0])}
+    return out},(a,b)=>stat(`Forecasts ${a}/${b}`));
+  const fT=[];for(let t=newLast+HR;t<=lim;t+=HR)if(fcs.every(m=>m.has(t)))fT.push(t);
+  // rebuild series: keep the last 96 observed hours
+  const keepObs=D.hours.slice(0,last+1).map(Date.parse).concat(obsT),drop=Math.max(0,keepObs.length-96);
+  D.spots.forEach((sp,k)=>{const O=['T','RH','P'].map(f=>sp[f].slice(0,last+1));
+    obsT.forEach((t,j)=>{const st=obs[j];let T=idwAt(st,sp.lat,sp.lon,'T'),RH=idwAt(st,sp.lat,sp.lon,'RH'),P=idwAt(st,sp.lat,sp.lon,'P');
+      O[0].push(T==null?O[0].at(-1):Math.round((T+(sp.corr||0))*10)/10);O[1].push(RH==null?O[1].at(-1):Math.min(100,Math.round(RH)));O[2].push(P==null?0:Math.round(P*100)/100)});
+    fT.forEach(t=>{const v=fcs[k].get(t);O[0].push(Math.round(v[0]*10)/10);O[1].push(Math.round(v[1]));O[2].push(Math.round(v[2]*100)/100)});
+    sp.T=O[0].slice(drop);sp.RH=O[1].slice(drop);sp.P=O[2].slice(drop)});
+  D.hours=keepObs.concat(fT).slice(drop).map(iso);D.obsEnd=keepObs.length-1-drop;
+  // tides
+  const codes=[...new Set(D.spots.filter(s=>s.tideSt).map(s=>s.tideSt[0]))];
+  if(codes.length){stat('Fetching tides…');try{const all=await jget('https://api-iwls.dfo-mpo.gc.ca/api/v1/stations');const ids=Object.fromEntries(all.filter(s=>codes.includes(s.code)).map(s=>[s.code,s.id]));
+    const tm={};await pool(codes,3,async c=>{if(!ids[c])return;const q=new URLSearchParams({'time-series-code':'wlp',from:D.hours[0],to:D.hours.at(-1),resolution:'SIXTY_MINUTES'});try{const d=await jget(`https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/${ids[c]}/data?`+q);tm[c]=Object.fromEntries(d.map(x=>[x.eventDate.slice(0,13),x.value]))}catch(e){}});
+    for(const sp of D.spots)if(sp.tideSt&&tm[sp.tideSt[0]])sp.W=D.hours.map(h=>{const v=tm[sp.tideSt[0]][h.slice(0,13)];return v==null?null:Math.round(v*100)/100})}catch(e){}}
+  last=D.obsEnd;end=D.hours.length-1;nowKey=dkey(last);idx=last;selDay=null;sl.max=end;sl.value=idx;setFoot();render();
+  return{obs:obsT.length,fc:fT.length};
+}
+$('refresh').addEventListener('click',async()=>{const b=$('refresh'),st=$('rstat'),say=t=>st.textContent=t;b.disabled=true;
+  try{const r=await refreshData(say);say(`Updated just now: ${r.obs} new observed hours, forecast to ${when(end)}`)}
+  catch(e){say(location.hostname.endsWith('github.io')?'Could not reach a weather service. Try again in a minute.':'Live refresh only works on the web version: noelrivet.github.io/victoria-bouldering-conditions')}
+  finally{b.disabled=false}});
 }

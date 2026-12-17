@@ -13,7 +13,9 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
 header,main,footer{max-width:1240px;margin:0 auto;padding:0 18px}
-header{padding-top:26px}
+header{padding-top:26px;position:relative}
+.hact{float:right;margin:4px 0 8px 16px;text-align:right;max-width:260px}.hact button{font-weight:700;border:2px solid var(--ink)}.hact button:disabled{opacity:.6;cursor:progress}.hact .note{display:block;margin-top:4px;font-size:13px}
+@media(max-width:600px){.hact{float:none;margin:0 0 10px;text-align:left;max-width:none}}
 h1{font-family:Fraunces,serif;font-size:clamp(30px,4.6vw,50px);line-height:1.05;font-weight:800;margin:0 0 8px;max-width:22ch}
 .sub{color:var(--mute);margin:0 0 18px;max-width:70ch}
 .grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;align-items:start}
@@ -88,6 +90,7 @@ footer{padding-bottom:40px;font-size:14px;color:var(--mute)}
 </head>
 <body>
 <header>
+<div class="hact"><button id="refresh" type="button">↻ Refresh weather</button><span id="rstat" class="note" role="status"></span></div>
 <h1 id="headline">Reading the rock…</h1>
 <p class="sub" id="subline">Scores combine temperature (ideal 3 °C), humidity (ideal under 80%) and how long the rock has had to dry since the last rain.</p>
 </header>

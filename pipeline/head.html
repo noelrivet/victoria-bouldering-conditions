@@ -45,7 +45,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .legend{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);flex-wrap:wrap}
 .ramp{width:200px;height:12px;border-radius:6px}
 ol#rank{list-style:none;margin:0;padding:0;border-top:3px solid var(--ink)}
-.rankh{font-family:Fraunces,serif;font-size:20px;margin:0 0 6px}
+.rankh{font-family:Fraunces,serif;font-size:20px;margin:0 0 6px}.rankbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.rankbar .rankh{margin:0}.srch{flex:1 1 180px;max-width:260px}.srch input{width:100%;box-sizing:border-box;min-height:40px;padding:0 12px;border:2px solid var(--ink);border-radius:20px;background:var(--card);color:var(--ink);font:inherit;font-size:15px}#rank li[hidden]{display:none!important}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media(max-width:900px){ol#rank{max-height:480px;overflow:auto}}
 ol#rank li{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line);cursor:pointer}
 ol#rank li[aria-selected=true]{background:color-mix(in srgb,var(--acc) 12%,transparent)}
@@ -113,7 +113,7 @@ footer{padding-bottom:40px;font-size:14px;color:var(--mute)}
 <div class="grid">
 <div id="detail"></div>
 <div>
-<h2 class="rankh">All crags by region</h2>
+<div class="rankbar"><h2 class="rankh">All crags by region</h2><label class="srch"><span class="vh">Search crags</span><input id="crq" type="search" placeholder="Search crags or areas" autocomplete="off"></label></div><p id="crnone" class="note" hidden>No crag matches that search.</p>
 <ol id="rank" aria-label="Areas ranked by score"></ol>
 </div>
 </div>

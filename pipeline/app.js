@@ -27,7 +27,7 @@ function score(sp,i){
 const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Vancouver',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 const when=i=>fmt.format(new Date(D.hours[i]));
 let last=D.obsEnd,end=D.hours.length-1;
-let idx=last,sel=null;
+let idx=last,sel=(k=>k<0?null:k)(D.spots.findIndex(s=>s.n==='Cyberia'));  /* Cyberia is shown first */
 const svg=$('map');svg.setAttribute('viewBox',`0 0 1000 ${H}`);
 svg.innerHTML=`<defs><clipPath id="lc"><path d="${M.land}"/></clipPath><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8L8 0" stroke="var(--hatch)" stroke-width="1"/></pattern></defs>
 <rect width="1000" height="${H}" fill="url(#hatch)"/><path d="${M.land}" fill="var(--land)"/>
@@ -77,14 +77,16 @@ function render(){
   const order=[...R].sort((a,b)=>b.s-a.s||b.base-a.base||a.left-b.left);
   $('pts').innerHTML=[...R].sort((a,b)=>(a.k===sel)-(b.k===sel)||a.s-b.s).map(r=>{const[x,y]=pos[r.k],s=sel===r.k;return`<g class="spot pin" data-k="${r.k}" style="transform:translate(${x}px,${y}px) scale(calc(var(--pz) * ${s?1.25:1}))"><title>${esc(r.sp.n)}: ${r.s}/100</title><path d="M0 0 L-9 -16 A13 13 0 1 1 9 -16Z" fill="${rgb(r.s)}" stroke="#000" stroke-width="${s?3:1.5}"/><text y="-21" text-anchor="middle">${r.s}</text></g>`}).join('');
   lastOrder=order;labels();
-  const G=[['Highlands',['Cyberia','Head Cut Off Cliff','Hundred Acre Wood','Body Boulder','Francis King Wall','Lone Boulder','Pike Lake Boulder','Mt Work','Scafe Hill','Millstream Boulders','Feisty Rock']],['Saanich and Peninsula',['Cordova Bay (Timber Lane)','Mt Doug','Utgaard Boulder','Mt Newton','Petropolis','Beach Bum Boulder']],['In town',['Fleming Beach','Government House Bluffs','Gonzales Hill','Saxe Point']],['West Shore',['Mt Wells','Wasteland Boulder','Happy Valley Boulders','Boulder City','Mill Hill','Juan de Fuca Cliff','Devonian Park']],['Sooke and Juan de Fuca',['Sooke Potholes','The Bakery','Otter Point',"Gordon's Beach",'Muir Creek (Lost World)','Flea Beach','Green Cave','Jordan River (Babylon)','Chin Beach','Sombrio']]];
+  const G=[['Highlands',['Cyberia','Head Cut Off Cliff','Hundred Acre Wood','Body Boulder','Francis King Wall','Lone Boulder','Pike Lake Boulder','Mt Work','Scafe Hill','Millstream Boulders','Feisty Rock']],['Saanich and Peninsula',['Cordova Bay (Timber Lane)','Mt Doug','Utgaard Boulder','Mt Newton','Petropolis','Beach Bum Boulder']],['In town',['Fleming Beach','Government House Bluffs','Gonzales Hill','Saxe Point']],['West Shore',['Mt Wells','Wasteland Boulder','Happy Valley Boulders','Boulder City','Mill Hill','Juan de Fuca Cliff','Devonian Park']],['Sooke and Juan de Fuca',['Sooke Potholes','The Bakery (under development)','Otter Point',"Gordon's Beach",'Muir Creek (Lost World)','Flea Beach','Green Cave','Jordan River (Babylon)','Chin Beach','Sombrio']]];
   const row=r=>`<li data-k="${r.k}" aria-selected="${sel===r.k}" tabindex="0"><span class="sc" style="background:${rgb(r.s)}">${r.s}</span><span><span class="nm">${esc(r.sp.n)}</span><br><span class="ar">${esc(r.sp.a)}</span></span><span class="tag">${r.raining?'raining':r.tideHigh?'tide in':r.dry<1?r.left+' h to dry':r.T.toFixed(0)+'° · '+r.RH+'%'}${r.cold?' ❄':''}</span></li>`;
   const groups=G.map(([g,ns])=>{const rs=ns.map(n=>R.find(r=>r.sp.n===n)).filter(Boolean).sort((a,b)=>b.s-a.s||a.left-b.left);return{g,rs,best:rs[0].s}}).sort((a,b)=>b.best-a.best);
   $('rank').innerHTML=groups.map(({g,rs,best})=>`<li class="gh"><span>${g}</span><span class="gb" style="background:${rgb(best)}">best ${best}</span></li>${rs.map(row).join('')}`).join('');
+  filterRank();
   $('when').textContent=when(idx)+(idx===last?' (latest reading)':idx>last?' (forecast)':' (observed)');
   const b=order[0];
-  if(b.s>=60){$('headline').textContent=`Go climb: ${b.sp.n} leads at ${b.s}/100`;$('subline').textContent=`${b.T.toFixed(1)} °C and ${b.RH}% humidity there, and the rock has had time to dry.`}
-  else if(b.s>=20){$('headline').textContent=`Marginal at best: ${b.sp.n} tops out at ${b.s}/100`;$('subline').textContent=`${b.T.toFixed(1)} °C, ${b.RH}% humidity. ${b.dry<1?`Rock needs about ${b.left} more dry hours.`:'Humidity is the main problem.'}`}
+  if(b.s>=85){$('headline').textContent=`Sending Temps: ${b.sp.n} leads at ${b.s}/100`;$('subline').textContent=`${b.T.toFixed(1)} °C and ${b.RH}% humidity there, and the rock is fully dry. Time to try your project.`}
+  else if(b.s>=43){$('headline').textContent=`Climb: ${b.sp.n} leads at ${b.s}/100`;$('subline').textContent=`${b.T.toFixed(1)} °C and ${b.RH}% humidity there, and the rock has had time to dry.`}
+  else if(b.s>=20){$('headline').textContent=`Marginal: ${b.sp.n} tops out at ${b.s}/100`;$('subline').textContent=`${b.T.toFixed(1)} °C, ${b.RH}% humidity. ${b.dry<1?`Rock needs about ${b.left} more dry hours.`:'Humidity is the main problem.'}`}
   else{const soon=[...R].filter(r=>!r.raining).sort((a,c)=>a.left-c.left)[0];const avg=R.reduce((a,r)=>a+r.RH,0)/R.length;$('headline').textContent=R.some(r=>r.raining)?'Too wet to climb anywhere right now':'Rock is still wet everywhere';
     $('subline').textContent=`It's ${R[0].T.toFixed(0)} °C with about ${Math.round(avg)}% humidity across the region and ${Math.round(Math.max(...R.map(r=>r.rain72)))} mm of rain in the last 3 days. `+(soon?`Closest to dry: ${soon.sp.n}, roughly ${soon.left} dry hours away.`:'Rain was falling in the latest hour at every area.')}
   if(idx===last){let w=null;for(const sp of D.spots){const k=D.spots.indexOf(sp);for(let i=last+1;i<=end;i++){const v=score(sp,i).s;if(v>=50&&(!w||v>w.v))w={k,i,v}}}
@@ -231,6 +233,12 @@ $('refresh').addEventListener('click',async()=>{const b=$('refresh'),st=$('rstat
   try{const r=await refreshData(say);say(`Updated just now: ${r.obs} new observed hours, forecast to ${when(end)}`)}
   catch(e){say(location.hostname.endsWith('github.io')?'Could not reach a weather service. Try again in a minute.':'Live refresh only works on the web version: noelrivet.github.io/victoria-bouldering-conditions')}
   finally{b.disabled=false}});
+/* crag search: filters the region list by crag name or area */
+function filterRank(){const q=($('crq')?.value||'').trim().toLowerCase();let any=false,head=null,shown=0;
+  for(const li of $('rank').children){if(li.classList.contains('gh')){if(head)head.hidden=!shown;head=li;shown=0;continue}
+    const sp=D.spots[+li.dataset.k],ok=!q||(sp.n+' '+sp.a).toLowerCase().includes(q);li.hidden=!ok;if(ok){shown++;any=true}}
+  if(head)head.hidden=!shown;$('crnone').hidden=any}
+$('crq')?.addEventListener('input',filterRank);
 /* spots with no station nearby (sp.model): replace past hours with a weather-model estimate for the exact spot (Open-Meteo) */
 async function applyModel(){const ms=D.spots.filter(s=>s.model);if(!ms.length)return 0;let n=0;
   await Promise.all(ms.map(async sp=>{try{const q=new URLSearchParams({latitude:sp.lat,longitude:sp.lon,elevation:sp.el,past_days:5,forecast_days:1,hourly:'temperature_2m,relative_humidity_2m,precipitation',timezone:'UTC'});

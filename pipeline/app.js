@@ -90,7 +90,7 @@ function render(){
 function detail(r){
   const sp=r.sp,bar=(l,v,t)=>`<div class="bar"><span>${l}</span><div class="t"><i style="width:${v}%"></i></div><b>${t}</b></div>`;
   const ser=D.hours.map((_,i)=>score(sp,i).s);
-  $('detail').innerHTML=`<div style="display:flex;gap:14px;align-items:center"><span class="sc big" style="background:${rgb(r.s)}">${r.s}<small>/100</small></span><div><h2>${esc(sp.n)}</h2><span class="ar">${esc(sp.a)} · ${sp.el} m${Math.abs(sp.corr)>=0.3?` (observed temps adjusted ${sp.corr>0?'+':''}${sp.corr} °C for height)`:''}${sp.acc==='approx'?' · location estimated from the guide\'s directions':' · coordinates from the guide'}</span></div></div>
+  $('detail').innerHTML=`<div style="display:flex;gap:14px;align-items:center"><span class="sc big" style="background:${rgb(r.s)}">${r.s}<small>/100</small></span><div><h2>${esc(sp.n)}${sp.doc?` <a class="doclink" href="${sp.doc}" target="_blank" rel="noopener" title="Open this area in the Greater Victoria Bouldering guide">Guide ↗</a>`:''}</h2><span class="ar">${esc(sp.a)} · ${sp.el} m${Math.abs(sp.corr)>=0.3?` (observed temps adjusted ${sp.corr>0?'+':''}${sp.corr} °C for height)`:''}${sp.acc==='approx'?' · location estimated from the guide\'s directions':' · coordinates from the guide'}</span></div></div>
   <div class="bars">${bar('Temperature',r.ts,r.T.toFixed(1)+' °C')}${bar('Humidity',r.hs,r.RH+'%')}${bar('Dry rock',r.dry*100,r.raining?'raining':r.dry>=1?'dry':r.left+' h left')}</div>
   <div class="facts">${fact('Last rain',lastRain(sp,idx))}${fact('Rain, last 48 h',sum(sp.P,idx-47,idx).toFixed(1)+' mm')}${fact(idx>last?'Humidity (forecast)':'Humidity now',r.RH+'%')}${fact('Temperature',r.T.toFixed(1)+' °C')}</div>
   <h3 class="h3">Weather: 2 days back to 4 days ahead</h3>

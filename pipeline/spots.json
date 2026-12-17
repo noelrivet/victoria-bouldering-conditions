@@ -586,5 +586,19 @@ null
 "river": false,
 "el": 40,
 "tideSt": null
+},
+{
+"n": "The Bakery",
+"a": "Sooke Hills (north of Sooke Potholes)",
+"lat": 48.477528,
+"lon": -123.720444,
+"acc": "guide",
+"d": "Pin supplied by you (48°28'39.1\"N 123°43'13.6\"W).",
+"c": [],
+"tide": false,
+"river": false,
+"el": 116,
+"tideSt": null,
+"model": true
 }
 ]

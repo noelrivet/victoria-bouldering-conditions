@@ -103,6 +103,16 @@ for sp,f in zip(spots,fcs):
     T=[round(x+corr,1) for x in T];RH=[round(min(100,x)) for x in RH];P=[round(x,2) for x in P]
     T+=[round(f[t][0],1) for t in fh];RH+=[round(f[t][1]) for t in fh];P+=[round(f[t][2] or 0,2) for t in fh]
     o=dict(sp);o.update(T=T,RH=RH,P=P,corr=round(corr,1))
+    if sp.get('model'):  # no station nearby: use a weather-model estimate for this exact spot for past hours
+        try:
+            q=urllib.parse.urlencode({'latitude':lat,'longitude':lon,'elevation':sp['el'],'past_days':5,'forecast_days':1,'hourly':'temperature_2m,relative_humidity_2m,precipitation','timezone':'UTC'})
+            m=get('https://api.open-meteo.com/v1/forecast?'+q,tries=1)['hourly'];mm={t[:13]:(a,b,c) for t,a,b,c in zip(m['time'],m['temperature_2m'],m['relative_humidity_2m'],m['precipitation'])}
+            n=0
+            for k,t in enumerate(hours):
+                v=mm.get(t[:13])
+                if v and None not in v:o['T'][k]=round(v[0],1);o['RH'][k]=round(v[1]);o['P'][k]=round(v[2],2);n+=1
+            o['src']='model' if n>=len(hours)//2 else 'stations'
+        except Exception:o['src']='stations'
     ts=sp.get('tideSt')
     if ts and ts[0] in tides:
         W=[tides[ts[0]].get(t[:13]) for t in allh];o['W']=[None if v is None else round(v,2) for v in W];o['tSt']=ts[1];o['tMax']=ts[2]

@@ -72,7 +72,7 @@ function render(){
   const order=[...R].sort((a,b)=>b.s-a.s||b.base-a.base||a.left-b.left);
   $('pts').innerHTML=[...R].sort((a,b)=>(a.k===sel)-(b.k===sel)||a.s-b.s).map(r=>{const[x,y]=pos[r.k],s=sel===r.k;return`<g class="spot pin" data-k="${r.k}" style="transform:translate(${x}px,${y}px) scale(calc(var(--pz) * ${s?1.25:1}))"><title>${esc(r.sp.n)}: ${r.s}/100</title><path d="M0 0 L-9 -16 A13 13 0 1 1 9 -16Z" fill="#d62828" stroke="var(--edge)" stroke-width="${s?3:1.5}"/><text y="-21" text-anchor="middle">${r.s}</text></g>`}).join('');
   lastOrder=order;labels();
-  const G=[['Highlands',['Cyberia','Head Cut Off Cliff','Hundred Acre Wood','Body Boulder','Francis King Wall','Lone Boulder','Pike Lake Boulder','Mt Work','Scafe Hill','Millstream Boulders','Feisty Rock']],['Saanich and Peninsula',['Cordova Bay (Timber Lane)','Mt Doug','Utgaard Boulder','Mt Newton','Petropolis','Beach Bum Boulder']],['In town',['Fleming Beach','Government House Bluffs','Gonzales Hill','Saxe Point']],['West Shore',['Mt Wells','Wasteland Boulder','Happy Valley Boulders','Boulder City','Mill Hill','Juan de Fuca Cliff','Devonian Park']],['Sooke and Juan de Fuca',['Sooke Potholes','Otter Point',"Gordon's Beach",'Muir Creek (Lost World)','Flea Beach','Green Cave','Jordan River (Babylon)','Chin Beach','Sombrio']]];
+  const G=[['Highlands',['Cyberia','Head Cut Off Cliff','Hundred Acre Wood','Body Boulder','Francis King Wall','Lone Boulder','Pike Lake Boulder','Mt Work','Scafe Hill','Millstream Boulders','Feisty Rock']],['Saanich and Peninsula',['Cordova Bay (Timber Lane)','Mt Doug','Utgaard Boulder','Mt Newton','Petropolis','Beach Bum Boulder']],['In town',['Fleming Beach','Government House Bluffs','Gonzales Hill','Saxe Point']],['West Shore',['Mt Wells','Wasteland Boulder','Happy Valley Boulders','Boulder City','Mill Hill','Juan de Fuca Cliff','Devonian Park']],['Sooke and Juan de Fuca',['Sooke Potholes','The Bakery','Otter Point',"Gordon's Beach",'Muir Creek (Lost World)','Flea Beach','Green Cave','Jordan River (Babylon)','Chin Beach','Sombrio']]];
   const row=r=>`<li data-k="${r.k}" aria-selected="${sel===r.k}" tabindex="0"><span class="sc" style="background:${rgb(r.s)}">${r.s}</span><span><span class="nm">${esc(r.sp.n)}</span><br><span class="ar">${esc(r.sp.a)}</span></span><span class="tag">${r.raining?'raining':r.tideHigh?'tide in':r.dry<1?r.left+' h to dry':r.T.toFixed(0)+'° · '+r.RH+'%'}</span></li>`;
   const groups=G.map(([g,ns])=>{const rs=ns.map(n=>R.find(r=>r.sp.n===n)).filter(Boolean).sort((a,b)=>b.s-a.s||a.left-b.left);return{g,rs,best:rs[0].s}}).sort((a,b)=>b.best-a.best);
   $('rank').innerHTML=groups.map(({g,rs,best})=>`<li class="gh"><span>${g}</span><span class="gb" style="background:${rgb(best)}">best ${best}</span></li>${rs.map(row).join('')}`).join('');
@@ -149,6 +149,7 @@ function days(sp){
   return`<div class="hwrap"><button type="button" data-ds="-1" aria-label="Earlier days">‹</button><div class="days">${cards}</div><button type="button" data-ds="1" aria-label="Later days">›</button></div>
   <h3 class="h3">Humidity</h3><svg class="wx" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Hourly humidity and rain">${g1}</svg>
   <h3 class="h3">Temperature</h3><svg class="wx" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Hourly temperature">${g2}</svg>
+  ${sp.model?`<p class="note"><b>${sp.src==='model'?'Past weather here is a weather-model estimate for this exact spot':'Past weather here is blended from stations 18+ km away (model estimate unavailable right now)'}</b>, because no weather station reports near this crag.</p>`:''}
   <p class="note">Shaded bars are rain per hour. Left of "now" is measured, right is forecast. The highlighted band is the day you picked above.</p>
   <h3 class="h3">Hour by hour: ${lab[want.indexOf(selDay)+off]||selDay}</h3>
   <div class="hwrap"><button type="button" data-hs="-1" aria-label="Earlier hours">‹</button><div class="hours"><div class="hl"><span>Time</span><b>Score</b><b>Temp</b><b>Humidity</b><small>Rain mm</small></div>${hrs}</div><button type="button" data-hs="1" aria-label="Later hours">›</button></div>`;
@@ -216,6 +217,7 @@ async function refreshData(stat){
   if(codes.length){stat('Fetching tides…');try{const all=await jget('https://api-iwls.dfo-mpo.gc.ca/api/v1/stations');const ids=Object.fromEntries(all.filter(s=>codes.includes(s.code)).map(s=>[s.code,s.id]));
     const tm={};await pool(codes,3,async c=>{if(!ids[c])return;const q=new URLSearchParams({'time-series-code':'wlp',from:D.hours[0],to:D.hours.at(-1),resolution:'SIXTY_MINUTES'});try{const d=await jget(`https://api-iwls.dfo-mpo.gc.ca/api/v1/stations/${ids[c]}/data?`+q);tm[c]=Object.fromEntries(d.map(x=>[x.eventDate.slice(0,13),x.value]))}catch(e){}});
     for(const sp of D.spots)if(sp.tideSt&&tm[sp.tideSt[0]])sp.W=D.hours.map(h=>{const v=tm[sp.tideSt[0]][h.slice(0,13)];return v==null?null:Math.round(v*100)/100})}catch(e){}}
+  await applyModel();
   last=D.obsEnd;end=D.hours.length-1;nowKey=dkey(last);idx=last;selDay=null;sl.max=end;sl.value=idx;setFoot();render();
   return{obs:obsT.length,fc:fT.length};
 }
@@ -223,10 +225,17 @@ $('refresh').addEventListener('click',async()=>{const b=$('refresh'),st=$('rstat
   try{const r=await refreshData(say);say(`Updated just now: ${r.obs} new observed hours, forecast to ${when(end)}`)}
   catch(e){say(location.hostname.endsWith('github.io')?'Could not reach a weather service. Try again in a minute.':'Live refresh only works on the web version: noelrivet.github.io/victoria-bouldering-conditions')}
   finally{b.disabled=false}});
+/* spots with no station nearby (sp.model): replace past hours with a weather-model estimate for the exact spot (Open-Meteo) */
+async function applyModel(){const ms=D.spots.filter(s=>s.model);if(!ms.length)return 0;let n=0;
+  await Promise.all(ms.map(async sp=>{try{const q=new URLSearchParams({latitude:sp.lat,longitude:sp.lon,elevation:sp.el,past_days:5,forecast_days:1,hourly:'temperature_2m,relative_humidity_2m,precipitation',timezone:'UTC'});
+    const h=(await jget('https://api.open-meteo.com/v1/forecast?'+q)).hourly,mm=new Map(h.time.map((t,i)=>[t.slice(0,13),[h.temperature_2m[i],h.relative_humidity_2m[i],h.precipitation[i]]]));let c=0;
+    for(let i=0;i<=D.obsEnd;i++){const v=mm.get(D.hours[i].slice(0,13));if(v&&!v.includes(null)){sp.T[i]=Math.round(v[0]*10)/10;sp.RH[i]=Math.round(v[1]);sp.P[i]=Math.round(v[2]*100)/100;c++}}
+    if(c>D.obsEnd/2){sp.src='model';n++}}catch(e){}}));return n}
+if(location.hostname.endsWith('github.io'))applyModel().then(n=>{if(n)render()});
 }
 
-/* cat easter egg: nug appears where the lasers end. Click it and a cop car comes. 2 times in 3 it chases the cat off the map;
-   1 time in 3 the cat lasers it, it explodes, and the cat stays on the couch with snacks and TV. Clicking the nug again restarts everything. */
+/* cat easter egg: nug appears where the lasers end. Click it and a cop car comes. Half the time it chases the cat off the map;
+   half the time the cat lasers it, it explodes, and the cat stays on the couch with snacks and TV. Clicking the nug again restarts everything. */
 (()=>{const m=document.getElementById('mascot'),img=document.getElementById('catimg'),nug=document.getElementById('nug'),cop=document.getElementById('cop'),zap=document.getElementById('zap'),boom=document.getElementById('boom');
 if(!m||!img||!nug||!cop||!zap||!boom||!m.animate)return;const box=m.parentElement;let state='idle',busy=false,tn;
 ['catcouch.gif','boom.gif'].forEach(s=>{const i=new Image();i.src=s});
@@ -253,7 +262,8 @@ async function blast(W,mw,cw){
   await m.animate([{opacity:0},{opacity:1}],{duration:400}).finished;m.getAnimations().forEach(a=>a.cancel());state='couch'}
 nug.addEventListener('click',async()=>{if(busy)return;busy=true;
  try{const W=box.clientWidth,mw=m.offsetWidth;
-  if(state==='idle'){cop.hidden=false;const cw=cop.offsetWidth;if(Math.random()<1/3)await blast(W,mw,cw);else await chase(W,mw,cw)}
+  if(state==='idle'){cop.hidden=false;const cw=cop.offsetWidth;if(Math.random()<0.5)await blast(W,mw,cw);else await chase(W,mw,cw)}
   else{img.src='catbong.gif?r='+Date.now();m.style.visibility='';m.style.opacity='';arm();state='idle'}}
  finally{busy=false}});
 })();
+

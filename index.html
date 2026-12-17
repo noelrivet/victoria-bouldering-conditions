@@ -18,9 +18,14 @@ header{padding-top:26px;position:relative}
 @media(max-width:600px){.hact{float:none;margin:0 0 10px;text-align:left;max-width:none}}
 h1{font-family:Fraunces,serif;font-size:clamp(30px,4.6vw,50px);line-height:1.05;font-weight:800;margin:0 0 8px;max-width:22ch}
 .sub{color:var(--mute);margin:0 0 18px;max-width:70ch}
-.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;align-items:start}
-@media(min-width:901px){.grid>div:first-child{position:sticky;top:10px}}
-#detail{margin-top:0!important;margin-bottom:22px}
+.mapband{background:var(--bg);padding:8px 0 4px;z-index:5}
+.mapband .mapbox{height:min(46vh,560px)}.mapband svg#map{width:100%;height:100%}
+.mapband .ctrl{padding:6px 0}.mapband .legend{padding-bottom:4px}
+@media(min-width:901px){.mapband{position:sticky;top:0;box-shadow:0 10px 12px -12px rgba(0,0,0,.5)}}
+@media(max-width:900px){.mapband .mapbox{height:auto}.mapband svg#map{height:auto}}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;align-items:start;margin-top:14px}
+#detail{margin-top:0!important;scroll-margin-top:calc(min(46vh,560px) + 120px)}
+.rankh{margin-top:0!important}
 .rankh{margin-top:6px}
 ol#rank li.gh{display:flex;justify-content:space-between;align-items:center;cursor:default;background:var(--ink);color:var(--bg);padding:6px 10px;margin-top:10px;border:0;font-weight:700;font-size:14px}.gb{color:#111;border-radius:4px;padding:1px 8px;font-size:13px}
 .hours .hc{width:54px;border-radius:5px;margin:0 1px}.hours .hc b.hs{font-size:17px}.hours .hc span,.hours .hc small{color:inherit;opacity:.8}.hours .hc b.ok{text-decoration:underline;text-decoration-thickness:2px}.hours .hc.now{outline:3px solid var(--ink);outline-offset:-1px}.hours .hc.fc{opacity:.85}
@@ -95,8 +100,7 @@ footer{padding-bottom:40px;font-size:14px;color:var(--mute)}
 <p class="sub" id="subline">Scores combine temperature (ideal 3 °C), humidity (ideal under 80%) and how long the rock has had to dry since the last rain.</p>
 </header>
 <main>
-<div class="grid">
-<div>
+<div class="mapband">
 <div class="mapbox"><div class="zbtn"><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zout" type="button" aria-label="Zoom out">−</button><button id="zrs" type="button" aria-label="Reset zoom">⤢</button></div><div class="north" aria-hidden="true"><svg viewBox="-10 -20 20 46" width="22" height="50"><path d="M0 -18 L7 6 L0 1 L-7 6Z" fill="currentColor"/><text y="22" text-anchor="middle" font-size="13" font-weight="800" fill="currentColor">N</text></svg></div><div class="sbar"><div id="sbar"></div><span id="stxt"></span></div><svg id="map" role="img" aria-label="Map of southern Vancouver Island with bouldering areas coloured by conditions score"></svg></div>
 <div class="ctrl">
 <label for="t">Conditions at</label><span id="when"></span>
@@ -105,8 +109,9 @@ footer{padding-bottom:40px;font-size:14px;color:var(--mute)}
 </div>
 <div class="legend"><span>Score out of 100: 0 wet / no-go</span><canvas class="ramp" id="ramp" width="200" height="12"></canvas><span>100 prime</span><span>· dots are weather stations</span></div>
 </div>
-<div>
+<div class="grid">
 <div id="detail"></div>
+<div>
 <h2 class="rankh">All crags by region</h2>
 <ol id="rank" aria-label="Areas ranked by score"></ol>
 </div>
@@ -165,16 +170,17 @@ $('st').innerHTML=D.stations.map(s=>{const[x,y]=px(s.lat,s.lon);return x>0&&x<10
 const vb={x:0,y:0,w:1000,h:H};let moved=false;
 function applyVB(){vb.w=Math.min(1000,Math.max(120,vb.w));vb.h=vb.w*H/1000;vb.x=Math.min(1000-vb.w,Math.max(0,vb.x));vb.y=Math.min(H-vb.h,Math.max(0,vb.y));
   svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);svg.style.setProperty('--pz',vb.w/1000);
-  const pxPerUnit=svg.clientWidth/vb.w||1;let km=[1,2,5,10,20].find(k=>k*SC/111.32*pxPerUnit>70)||20;$('sbar').style.width=(km*SC/111.32*pxPerUnit)+'px';$('stxt').textContent=km+' km';
+  const pxPerUnit=(svg.getScreenCTM&&svg.getScreenCTM()?.a)||svg.clientWidth/vb.w||1;let km=[1,2,5,10,20].find(k=>k*SC/111.32*pxPerUnit>70)||20;$('sbar').style.width=(km*SC/111.32*pxPerUnit)+'px';$('stxt').textContent=km+' km';
   clearTimeout(applyVB.t);applyVB.t=setTimeout(labels,60);}
-function zoomAt(f,cx,cy){const r=svg.getBoundingClientRect(),fx=r.width?(cx-r.left)/r.width:.5,fy=r.height?(cy-r.top)/r.height:.5,ux=vb.x+fx*vb.w,uy=vb.y+fy*vb.h;const nw=Math.min(1000,Math.max(120,vb.w*f));vb.x=ux-(ux-vb.x)*nw/vb.w;vb.y=uy-(uy-vb.y)*nw/vb.w;vb.w=nw;applyVB()}
+function toUser(cx,cy){const m=svg.getScreenCTM&&svg.getScreenCTM();if(!m)return{x:vb.x+vb.w/2,y:vb.y+vb.h/2};const p=svg.createSVGPoint();p.x=cx;p.y=cy;return p.matrixTransform(m.inverse())}
+function zoomAt(f,cx,cy){const u=toUser(cx,cy),ux=u.x,uy=u.y;const nw=Math.min(1000,Math.max(120,vb.w*f));vb.x=ux-(ux-vb.x)*nw/vb.w;vb.y=uy-(uy-vb.y)*nw/vb.w;vb.w=nw;applyVB()}
 svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(e.deltaY*0.0015),e.clientX,e.clientY)},{passive:false});
 const ptrs=new Map();let start=null;
 svg.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=false;start={vb:{...vb},p:[e.clientX,e.clientY],d:null};if(ptrs.size===2){const[a,b]=[...ptrs.values()];start.d=Math.hypot(a[0]-b[0],a[1]-b[1]);start.c=[(a[0]+b[0])/2,(a[1]+b[1])/2]}});
 svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId)||!start)return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);const r=svg.getBoundingClientRect();
   if(ptrs.size===2&&start.d){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);moved=true;Object.assign(vb,start.vb);zoomAt(start.d/d,start.c[0],start.c[1]);return}
   const dx=e.clientX-start.p[0],dy=e.clientY-start.p[1];if(Math.abs(dx)+Math.abs(dy)>5){moved=true;svg.setPointerCapture(e.pointerId)}
-  if(moved){vb.x=start.vb.x-dx/r.width*vb.w;vb.y=start.vb.y-dy/r.height*vb.h;applyVB()}});
+  if(moved){const sc=(svg.getScreenCTM&&svg.getScreenCTM()?.a)||r.width/vb.w;vb.x=start.vb.x-dx/sc;vb.y=start.vb.y-dy/sc;applyVB()}});
 const up=e=>{ptrs.delete(e.pointerId);if(!ptrs.size)setTimeout(()=>moved=false,0)};
 svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
 $('zin').addEventListener('click',()=>{const r=svg.getBoundingClientRect();zoomAt(0.6,r.left+r.width/2,r.top+r.height/2)});

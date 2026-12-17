@@ -18,9 +18,14 @@ header{padding-top:26px;position:relative}
 @media(max-width:600px){.hact{float:none;margin:0 0 10px;text-align:left;max-width:none}}
 h1{font-family:Fraunces,serif;font-size:clamp(30px,4.6vw,50px);line-height:1.05;font-weight:800;margin:0 0 8px;max-width:22ch}
 .sub{color:var(--mute);margin:0 0 18px;max-width:70ch}
-.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;align-items:start}
-@media(min-width:901px){.grid>div:first-child{position:sticky;top:10px}}
-#detail{margin-top:0!important;margin-bottom:22px}
+.mapband{background:var(--bg);padding:8px 0 4px;z-index:5}
+.mapband .mapbox{height:min(46vh,560px)}.mapband svg#map{width:100%;height:100%}
+.mapband .ctrl{padding:6px 0}.mapband .legend{padding-bottom:4px}
+@media(min-width:901px){.mapband{position:sticky;top:0;box-shadow:0 10px 12px -12px rgba(0,0,0,.5)}}
+@media(max-width:900px){.mapband .mapbox{height:auto}.mapband svg#map{height:auto}}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:22px;align-items:start;margin-top:14px}
+#detail{margin-top:0!important;scroll-margin-top:calc(min(46vh,560px) + 120px)}
+.rankh{margin-top:0!important}
 .rankh{margin-top:6px}
 ol#rank li.gh{display:flex;justify-content:space-between;align-items:center;cursor:default;background:var(--ink);color:var(--bg);padding:6px 10px;margin-top:10px;border:0;font-weight:700;font-size:14px}.gb{color:#111;border-radius:4px;padding:1px 8px;font-size:13px}
 .hours .hc{width:54px;border-radius:5px;margin:0 1px}.hours .hc b.hs{font-size:17px}.hours .hc span,.hours .hc small{color:inherit;opacity:.8}.hours .hc b.ok{text-decoration:underline;text-decoration-thickness:2px}.hours .hc.now{outline:3px solid var(--ink);outline-offset:-1px}.hours .hc.fc{opacity:.85}
@@ -95,8 +100,7 @@ footer{padding-bottom:40px;font-size:14px;color:var(--mute)}
 <p class="sub" id="subline">Scores combine temperature (ideal 3 °C), humidity (ideal under 80%) and how long the rock has had to dry since the last rain.</p>
 </header>
 <main>
-<div class="grid">
-<div>
+<div class="mapband">
 <div class="mapbox"><div class="zbtn"><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zout" type="button" aria-label="Zoom out">−</button><button id="zrs" type="button" aria-label="Reset zoom">⤢</button></div><div class="north" aria-hidden="true"><svg viewBox="-10 -20 20 46" width="22" height="50"><path d="M0 -18 L7 6 L0 1 L-7 6Z" fill="currentColor"/><text y="22" text-anchor="middle" font-size="13" font-weight="800" fill="currentColor">N</text></svg></div><div class="sbar"><div id="sbar"></div><span id="stxt"></span></div><svg id="map" role="img" aria-label="Map of southern Vancouver Island with bouldering areas coloured by conditions score"></svg></div>
 <div class="ctrl">
 <label for="t">Conditions at</label><span id="when"></span>
@@ -105,8 +109,9 @@ footer{padding-bottom:40px;font-size:14px;color:var(--mute)}
 </div>
 <div class="legend"><span>Score out of 100: 0 wet / no-go</span><canvas class="ramp" id="ramp" width="200" height="12"></canvas><span>100 prime</span><span>· dots are weather stations</span></div>
 </div>
-<div>
+<div class="grid">
 <div id="detail"></div>
+<div>
 <h2 class="rankh">All crags by region</h2>
 <ol id="rank" aria-label="Areas ranked by score"></ol>
 </div>

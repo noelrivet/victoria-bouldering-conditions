@@ -37,16 +37,17 @@ $('st').innerHTML=D.stations.map(s=>{const[x,y]=px(s.lat,s.lon);return x>0&&x<10
 const vb={x:0,y:0,w:1000,h:H};let moved=false;
 function applyVB(){vb.w=Math.min(1000,Math.max(120,vb.w));vb.h=vb.w*H/1000;vb.x=Math.min(1000-vb.w,Math.max(0,vb.x));vb.y=Math.min(H-vb.h,Math.max(0,vb.y));
   svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);svg.style.setProperty('--pz',vb.w/1000);
-  const pxPerUnit=svg.clientWidth/vb.w||1;let km=[1,2,5,10,20].find(k=>k*SC/111.32*pxPerUnit>70)||20;$('sbar').style.width=(km*SC/111.32*pxPerUnit)+'px';$('stxt').textContent=km+' km';
+  const pxPerUnit=(svg.getScreenCTM&&svg.getScreenCTM()?.a)||svg.clientWidth/vb.w||1;let km=[1,2,5,10,20].find(k=>k*SC/111.32*pxPerUnit>70)||20;$('sbar').style.width=(km*SC/111.32*pxPerUnit)+'px';$('stxt').textContent=km+' km';
   clearTimeout(applyVB.t);applyVB.t=setTimeout(labels,60);}
-function zoomAt(f,cx,cy){const r=svg.getBoundingClientRect(),fx=r.width?(cx-r.left)/r.width:.5,fy=r.height?(cy-r.top)/r.height:.5,ux=vb.x+fx*vb.w,uy=vb.y+fy*vb.h;const nw=Math.min(1000,Math.max(120,vb.w*f));vb.x=ux-(ux-vb.x)*nw/vb.w;vb.y=uy-(uy-vb.y)*nw/vb.w;vb.w=nw;applyVB()}
+function toUser(cx,cy){const m=svg.getScreenCTM&&svg.getScreenCTM();if(!m)return{x:vb.x+vb.w/2,y:vb.y+vb.h/2};const p=svg.createSVGPoint();p.x=cx;p.y=cy;return p.matrixTransform(m.inverse())}
+function zoomAt(f,cx,cy){const u=toUser(cx,cy),ux=u.x,uy=u.y;const nw=Math.min(1000,Math.max(120,vb.w*f));vb.x=ux-(ux-vb.x)*nw/vb.w;vb.y=uy-(uy-vb.y)*nw/vb.w;vb.w=nw;applyVB()}
 svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(e.deltaY*0.0015),e.clientX,e.clientY)},{passive:false});
 const ptrs=new Map();let start=null;
 svg.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=false;start={vb:{...vb},p:[e.clientX,e.clientY],d:null};if(ptrs.size===2){const[a,b]=[...ptrs.values()];start.d=Math.hypot(a[0]-b[0],a[1]-b[1]);start.c=[(a[0]+b[0])/2,(a[1]+b[1])/2]}});
 svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId)||!start)return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);const r=svg.getBoundingClientRect();
   if(ptrs.size===2&&start.d){const[a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);moved=true;Object.assign(vb,start.vb);zoomAt(start.d/d,start.c[0],start.c[1]);return}
   const dx=e.clientX-start.p[0],dy=e.clientY-start.p[1];if(Math.abs(dx)+Math.abs(dy)>5){moved=true;svg.setPointerCapture(e.pointerId)}
-  if(moved){vb.x=start.vb.x-dx/r.width*vb.w;vb.y=start.vb.y-dy/r.height*vb.h;applyVB()}});
+  if(moved){const sc=(svg.getScreenCTM&&svg.getScreenCTM()?.a)||r.width/vb.w;vb.x=start.vb.x-dx/sc;vb.y=start.vb.y-dy/sc;applyVB()}});
 const up=e=>{ptrs.delete(e.pointerId);if(!ptrs.size)setTimeout(()=>moved=false,0)};
 svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
 $('zin').addEventListener('click',()=>{const r=svg.getBoundingClientRect();zoomAt(0.6,r.left+r.width/2,r.top+r.height/2)});

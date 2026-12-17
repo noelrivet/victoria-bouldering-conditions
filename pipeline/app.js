@@ -7,8 +7,13 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const stops=[[0,[58,76,160]],[25,[64,130,190]],[50,[70,175,160]],[75,[196,214,72]],[100,[255,206,58]]];
 function col(s){for(let i=1;i<stops.length;i++)if(s<=stops[i][0]){const[a,ca]=stops[i-1],[b,cb]=stops[i],f=(s-a)/(b-a);return ca.map((v,j)=>Math.round(v+(cb[j]-v)*f))}return stops.at(-1)[1]}
 const rgb=s=>`rgb(${col(s).join(',')})`;
-const tS=t=>Math.max(0,Math.min(100,t<=3?100-5*(3-t):100-7*(t-3)));
-const hS=h=>h<=80?100:Math.max(0,100-5*(h-80));
+/* temperature: 100 at 3 °C or colder (colder only gets a ❄ warning); -1.5/°C to 20 °C, -2.5/°C to 30 °C, -4/°C above */
+const tS=t=>Math.max(0,Math.min(100,t<=3?100:t<=20?100-1.5*(t-3):t<=30?74.5-2.5*(t-20):49.5-4*(t-30)));
+/* humidity: 100 at 40% or less, easing to 80 at 80%, then -6 per % (0 at ~93%) */
+const hS=h=>h<=40?100:h<=80?100-0.5*(h-40):Math.max(0,80-6*(h-80));
+/* friction: dew point (Magnus) above 20 °C costs 3% per degree, at most 40% */
+const dewPt=(t,h)=>{const a=17.62,b=243.12,g=Math.log(Math.max(1,h)/100)+a*t/(b+t);return b*g/(a-g)};
+const fric=d=>d<=20?1:Math.max(0.6,1-0.03*(d-20));
 function score(sp,i){
   const T=sp.T[i],RH=sp.RH[i],P=sp.P;
   let since=0,j=i;while(j>=0&&P[j]<0.2){since++;j--}
@@ -16,8 +21,8 @@ function score(sp,i){
   const rain24=P.slice(Math.max(0,i-23),i+1).reduce((a,b)=>a+b,0);
   const need=Math.min(72,24+4*rain72)/(sp.dm||1);
   const dry=P[i]>=0.2?0:Math.min(1,since/need);
-  const ts=tS(T),hs=hS(RH),base=0.55*ts+0.45*hs,tideHigh=sp.tMax!=null&&sp.W&&sp.W[i]!=null&&sp.W[i]>sp.tMax;
-  return{T,RH,ts,hs,dry,since:j<0?null:since,need,rain24,rain72,left:Math.max(0,Math.ceil(need-since)),raining:P[i]>=0.2,tideHigh,s:tideHigh?0:Math.round(dry*base),base:Math.round(base)};
+  const ts=tS(T),hs=hS(RH),dp=dewPt(T,RH),fr=fric(dp),base=(0.55*ts+0.45*hs)*fr,tideHigh=sp.tMax!=null&&sp.W&&sp.W[i]!=null&&sp.W[i]>sp.tMax;
+  return{T,RH,ts,hs,dp,fr,cold:T<3,dry,since:j<0?null:since,need,rain24,rain72,left:Math.max(0,Math.ceil(need-since)),raining:P[i]>=0.2,tideHigh,s:tideHigh?0:Math.round(dry*base),base:Math.round(base)};
 }
 const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Vancouver',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 const when=i=>fmt.format(new Date(D.hours[i]));
@@ -73,7 +78,7 @@ function render(){
   $('pts').innerHTML=[...R].sort((a,b)=>(a.k===sel)-(b.k===sel)||a.s-b.s).map(r=>{const[x,y]=pos[r.k],s=sel===r.k;return`<g class="spot pin" data-k="${r.k}" style="transform:translate(${x}px,${y}px) scale(calc(var(--pz) * ${s?1.25:1}))"><title>${esc(r.sp.n)}: ${r.s}/100</title><path d="M0 0 L-9 -16 A13 13 0 1 1 9 -16Z" fill="${rgb(r.s)}" stroke="#000" stroke-width="${s?3:1.5}"/><text y="-21" text-anchor="middle">${r.s}</text></g>`}).join('');
   lastOrder=order;labels();
   const G=[['Highlands',['Cyberia','Head Cut Off Cliff','Hundred Acre Wood','Body Boulder','Francis King Wall','Lone Boulder','Pike Lake Boulder','Mt Work','Scafe Hill','Millstream Boulders','Feisty Rock']],['Saanich and Peninsula',['Cordova Bay (Timber Lane)','Mt Doug','Utgaard Boulder','Mt Newton','Petropolis','Beach Bum Boulder']],['In town',['Fleming Beach','Government House Bluffs','Gonzales Hill','Saxe Point']],['West Shore',['Mt Wells','Wasteland Boulder','Happy Valley Boulders','Boulder City','Mill Hill','Juan de Fuca Cliff','Devonian Park']],['Sooke and Juan de Fuca',['Sooke Potholes','The Bakery','Otter Point',"Gordon's Beach",'Muir Creek (Lost World)','Flea Beach','Green Cave','Jordan River (Babylon)','Chin Beach','Sombrio']]];
-  const row=r=>`<li data-k="${r.k}" aria-selected="${sel===r.k}" tabindex="0"><span class="sc" style="background:${rgb(r.s)}">${r.s}</span><span><span class="nm">${esc(r.sp.n)}</span><br><span class="ar">${esc(r.sp.a)}</span></span><span class="tag">${r.raining?'raining':r.tideHigh?'tide in':r.dry<1?r.left+' h to dry':r.T.toFixed(0)+'° · '+r.RH+'%'}</span></li>`;
+  const row=r=>`<li data-k="${r.k}" aria-selected="${sel===r.k}" tabindex="0"><span class="sc" style="background:${rgb(r.s)}">${r.s}</span><span><span class="nm">${esc(r.sp.n)}</span><br><span class="ar">${esc(r.sp.a)}</span></span><span class="tag">${r.raining?'raining':r.tideHigh?'tide in':r.dry<1?r.left+' h to dry':r.T.toFixed(0)+'° · '+r.RH+'%'}${r.cold?' ❄':''}</span></li>`;
   const groups=G.map(([g,ns])=>{const rs=ns.map(n=>R.find(r=>r.sp.n===n)).filter(Boolean).sort((a,b)=>b.s-a.s||a.left-b.left);return{g,rs,best:rs[0].s}}).sort((a,b)=>b.best-a.best);
   $('rank').innerHTML=groups.map(({g,rs,best})=>`<li class="gh"><span>${g}</span><span class="gb" style="background:${rgb(best)}">best ${best}</span></li>${rs.map(row).join('')}`).join('');
   $('when').textContent=when(idx)+(idx===last?' (latest reading)':idx>last?' (forecast)':' (observed)');
@@ -91,7 +96,8 @@ function detail(r){
   const sp=r.sp,bar=(l,v,t)=>`<div class="bar"><span>${l}</span><div class="t"><i style="width:${v}%"></i></div><b>${t}</b></div>`;
   const ser=D.hours.map((_,i)=>score(sp,i).s);
   $('detail').innerHTML=`<div style="display:flex;gap:14px;align-items:center"><span class="sc big" style="background:${rgb(r.s)}">${r.s}<small>/100</small></span><div><h2>${esc(sp.n)}${sp.doc?` <a class="doclink" href="${sp.doc}" target="_blank" rel="noopener" title="Open this area in the Greater Victoria Bouldering guide">Guide ↗</a>`:''}</h2><span class="ar">${esc(sp.a)} · ${sp.el} m${Math.abs(sp.corr)>=0.3?` (observed temps adjusted ${sp.corr>0?'+':''}${sp.corr} °C for height)`:''}${sp.acc==='approx'?' · location estimated from the guide\'s directions':' · coordinates from the guide'}</span></div></div>
-  <div class="bars">${bar('Temperature',r.ts,r.T.toFixed(1)+' °C')}${bar('Humidity',r.hs,r.RH+'%')}${bar('Dry rock',r.dry*100,r.raining?'raining':r.dry>=1?'dry':r.left+' h left')}</div>
+  <div class="bars">${bar('Temperature',r.ts,r.T.toFixed(1)+' °C')}${bar('Humidity',r.hs,r.RH+'%')}${bar('Friction',r.fr*100,r.fr<1?'sticky (dew pt '+r.dp.toFixed(0)+' °C)':'good')}${bar('Dry rock',r.dry*100,r.raining?'raining':r.dry>=1?'dry':r.left+' h left')}</div>
+  ${r.cold?`<p class="note cold">❄ Below 3 °C: fine for friction, but cold fingers. Bring layers and a warm-up.</p>`:''}
   <div class="facts">${fact('Last rain',lastRain(sp,idx))}${fact('Rain, last 48 h',sum(sp.P,idx-47,idx).toFixed(1)+' mm')}${fact(idx>last?'Humidity (forecast)':'Humidity now',r.RH+'%')}${fact('Temperature',r.T.toFixed(1)+' °C')}</div>
   <h3 class="h3">Weather: 2 days back to 4 days ahead</h3>
   ${days(sp)}

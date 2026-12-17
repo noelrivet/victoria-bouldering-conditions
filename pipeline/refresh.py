@@ -120,12 +120,16 @@ for sp,f in zip(spots,fcs):
 stations=[dict(n=s.title(),lat=loc[s][0],lon=loc[s][1]) for s in st]
 data=dict(hours=allh,obsEnd=len(hours)-1,spots=out,stations=stations,map=bm,built=now.strftime('%Y-%m-%dT%H:%M:%SZ'))
 # 4. scores + best windows (same formula as the page)
-tS=lambda t:max(0,min(100,100-5*(3-t) if t<=3 else 100-7*(t-3)));hS=lambda h:100 if h<=80 else max(0,100-5*(h-80))
+tS=lambda t:max(0,min(100,100 if t<=3 else 100-1.5*(t-3) if t<=20 else 74.5-2.5*(t-20) if t<=30 else 49.5-4*(t-30)))
+hS=lambda h:100 if h<=40 else 100-0.5*(h-40) if h<=80 else max(0,80-6*(h-80))
+def dewPt(t,h):
+    g=math.log(max(1,h)/100)+17.62*t/(243.12+t);return 243.12*g/(17.62-g)
+fric=lambda d:1 if d<=20 else max(0.6,1-0.03*(d-20))
 def score(sp,i):
     P=sp['P'];since=0;j=i
     while j>=0 and P[j]<0.2:since+=1;j-=1
     r72=sum(P[max(0,i-71):i+1]);need=min(72,24+4*r72)/sp.get('dm',1);dry=0 if P[i]>=0.2 else min(1,since/need)
-    s=dry*(0.55*tS(sp['T'][i])+0.45*hS(sp['RH'][i]))
+    T,RH=sp['T'][i],sp['RH'][i];s=dry*(0.55*tS(T)+0.45*hS(RH))*fric(dewPt(T,RH))
     if sp.get('tMax') is not None and sp['W'][i] is not None and sp['W'][i]>sp['tMax']:s=0
     return round(s)
 wins=[]

@@ -58,7 +58,7 @@ ol#rank li[aria-selected=true]{background:color-mix(in srgb,var(--acc) 12%,trans
 .bar{display:grid;grid-template-columns:110px minmax(0,1fr) 92px;gap:8px;align-items:center;font-size:14px}
 .bar div.t{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bar div.t i{display:block;height:100%;background:var(--acc)}
 .bar b{text-align:right;font-variant-numeric:tabular-nums}
-.note{font-size:14px;color:var(--mute)}
+.note{font-size:14px;color:var(--mute)}.note.cold{color:#1d5f8c;font-weight:600}
 .warn{font-size:14px;border-left:3px solid var(--acc);padding-left:10px;margin:8px 0}
 svg text{font-family:Archivo,sans-serif}
 .lbl{font-size:12px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:3px;pointer-events:none}
@@ -98,7 +98,7 @@ footer{padding-bottom:40px;font-size:14px;color:var(--mute)}
 <header>
 <div class="hact"><button id="refresh" type="button">↻ Refresh weather</button><span id="rstat" class="note" role="status"></span></div>
 <h1 id="headline">Reading the rock…</h1>
-<p class="sub" id="subline">Scores combine temperature (ideal 3 °C), humidity (ideal under 80%) and how long the rock has had to dry since the last rain.</p>
+<p class="sub" id="subline">Scores combine temperature (ideal 3 °C or colder), humidity (drier is better), friction and how long the rock has had to dry since the last rain.</p>
 </header>
 <main>
 <div class="mapband">
@@ -121,8 +121,8 @@ footer{padding-bottom:40px;font-size:14px;color:var(--mute)}
 <h2>How each area is scored</h2>
 <p>Every area gets a climbing score from 0 to 100: 100 means ideal friction weather on dry rock, 0 means it is raining or the rock is still soaked. Click any spot on the map or in the list to see its rain history and humidity forecast.</p>
 <div class="rules">
-<div><h3>Temperature, 55% of the score</h3><p>Full marks at 3 °C. Colder loses 5 points per degree (better friction, but miserable hands). Warmer loses 7 points per degree, because grease is worse than numb fingers.</p></div>
-<div><h3>Humidity, 45% of the score</h3><p>Full marks at 80% or below. Above 80%, each extra point of humidity costs 5, so 90% scores 50 and 100% scores zero.</p></div>
+<div><h3>Temperature, 55% of the score</h3><p>Full marks at 3 °C or colder. Below 3 °C a ❄ marks it as cold and less enjoyable, but it costs no points. Warmer loses 1.5 points per degree up to 20 °C, 2.5 per degree up to 30 °C, and 4 per degree above that.</p></div>
+<div><h3>Humidity, 45% of the score</h3><p>Full marks at 40% or below, easing to 80 points at 80%. Above 80% each extra point costs 6, so 85% scores 50, 90% scores 20 and about 93% scores zero.</p></div><div><h3>Friction, a multiplier</h3><p>Heat and humidity together make skin and rock greasy. Once the dew point passes 20 °C, the score drops 3% per degree, never more than 40%.</p></div>
 <div><h3>Tide, for beach spots</h3><p>Where the guide gives a cut-off (Cordova Bay 1.6 m, Flea Beach 1.7 m, Green Cave 2.0 m, Sombrio cave 2.7 m), hours above it score zero. Predictions come from Fisheries and Oceans Canada.</p></div>
 <div><h3>Dry rock, a multiplier</h3><p>Rain in the last hour means zero. Otherwise rock needs 24 dry hours plus 4 more for every millimetre that fell in the previous 3 days (up to 72 h). The score scales by how much of that drying time has passed.</p></div>
 </div>

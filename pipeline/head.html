@@ -33,7 +33,8 @@ ol#rank li.gh{display:flex;justify-content:space-between;align-items:center;curs
 svg#map{display:block;width:100%;height:auto;touch-action:none;cursor:grab;--pz:1}svg#map:active{cursor:grabbing}
 .zbtn{position:absolute;top:10px;left:10px;display:flex;flex-direction:column;gap:6px;z-index:2}.zbtn button{width:44px;height:44px;padding:0;font-size:22px;font-weight:700;border:2px solid var(--ink);background:var(--card)}
 .north{position:absolute;top:10px;right:14px;color:var(--ink);pointer-events:none}
-.sbar{position:absolute;left:14px;bottom:12px;font-size:12px;pointer-events:none}.sbar div{height:6px;background:var(--ink);border:1px solid var(--ink);margin-bottom:2px}
+.mascot{position:absolute;left:8px;bottom:6px;width:clamp(56px,9vw,96px);height:auto;pointer-events:none;image-rendering:pixelated;z-index:1}
+.sbar{position:absolute;left:clamp(72px,11vw,116px);bottom:12px;font-size:12px;pointer-events:none}.sbar div{height:6px;background:var(--ink);border:1px solid var(--ink);margin-bottom:2px}
 .ctrl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 0}
 .ctrl label{font-weight:600}
 input[type=range]{flex:1 1 260px;accent-color:var(--acc);height:44px}
@@ -100,7 +101,7 @@ footer{padding-bottom:40px;font-size:14px;color:var(--mute)}
 </header>
 <main>
 <div class="mapband">
-<div class="mapbox"><div class="zbtn"><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zout" type="button" aria-label="Zoom out">−</button><button id="zrs" type="button" aria-label="Reset zoom">⤢</button></div><div class="north" aria-hidden="true"><svg viewBox="-10 -20 20 46" width="22" height="50"><path d="M0 -18 L7 6 L0 1 L-7 6Z" fill="currentColor"/><text y="22" text-anchor="middle" font-size="13" font-weight="800" fill="currentColor">N</text></svg></div><div class="sbar"><div id="sbar"></div><span id="stxt"></span></div><svg id="map" role="img" aria-label="Map of southern Vancouver Island with bouldering areas coloured by conditions score"></svg></div>
+<div class="mapbox"><div class="zbtn"><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zout" type="button" aria-label="Zoom out">−</button><button id="zrs" type="button" aria-label="Reset zoom">⤢</button></div><div class="north" aria-hidden="true"><svg viewBox="-10 -20 20 46" width="22" height="50"><path d="M0 -18 L7 6 L0 1 L-7 6Z" fill="currentColor"/><text y="22" text-anchor="middle" font-size="13" font-weight="800" fill="currentColor">N</text></svg></div><div class="sbar"><div id="sbar"></div><span id="stxt"></span></div><img class="mascot" src="catbong.gif" alt="" width="86" height="96"><svg id="map" role="img" aria-label="Map of southern Vancouver Island with bouldering areas coloured by conditions score"></svg></div>
 <div class="ctrl">
 <label for="t">Conditions at</label><span id="when"></span>
 <input id="t" type="range" min="0" max="95" step="1" aria-label="Time">

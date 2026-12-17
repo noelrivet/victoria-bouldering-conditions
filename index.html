@@ -64,7 +64,7 @@ svg text{font-family:Archivo,sans-serif}
 .lbl{font-size:12px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:3px;pointer-events:none}
 .spot{cursor:pointer}
 .wl{font-family:Fraunces,serif;font-size:16px;font-style:italic;fill:light-dark(#3f6670,#8fb3bd)}
-.pin text{font-weight:800;font-size:12px;pointer-events:none;fill:#fff}
+.pin text{font-weight:800;font-size:12px;pointer-events:none;fill:#111}
 .pl rect{fill:var(--ink)}.pl text{font-size:12px;fill:var(--ink);paint-order:stroke;stroke:var(--land);stroke-width:3px}.pl text.big{font-size:15px;font-weight:700;fill:var(--ink)}
 section{margin:34px 0}
 section h2{font-family:Fraunces,serif;font-size:28px;margin:0 0 10px;line-height:1.15}
@@ -204,7 +204,7 @@ function render(){
   const R=D.spots.map((sp,k)=>({sp,k,...score(sp,idx)}));
   heat(R.map(r=>r.s));
   const order=[...R].sort((a,b)=>b.s-a.s||b.base-a.base||a.left-b.left);
-  $('pts').innerHTML=[...R].sort((a,b)=>(a.k===sel)-(b.k===sel)||a.s-b.s).map(r=>{const[x,y]=pos[r.k],s=sel===r.k;return`<g class="spot pin" data-k="${r.k}" style="transform:translate(${x}px,${y}px) scale(calc(var(--pz) * ${s?1.25:1}))"><title>${esc(r.sp.n)}: ${r.s}/100</title><path d="M0 0 L-9 -16 A13 13 0 1 1 9 -16Z" fill="#d62828" stroke="var(--edge)" stroke-width="${s?3:1.5}"/><text y="-21" text-anchor="middle">${r.s}</text></g>`}).join('');
+  $('pts').innerHTML=[...R].sort((a,b)=>(a.k===sel)-(b.k===sel)||a.s-b.s).map(r=>{const[x,y]=pos[r.k],s=sel===r.k;return`<g class="spot pin" data-k="${r.k}" style="transform:translate(${x}px,${y}px) scale(calc(var(--pz) * ${s?1.25:1}))"><title>${esc(r.sp.n)}: ${r.s}/100</title><path d="M0 0 L-9 -16 A13 13 0 1 1 9 -16Z" fill="${rgb(r.s)}" stroke="#000" stroke-width="${s?3:1.5}"/><text y="-21" text-anchor="middle">${r.s}</text></g>`}).join('');
   lastOrder=order;labels();
   const G=[['Highlands',['Cyberia','Head Cut Off Cliff','Hundred Acre Wood','Body Boulder','Francis King Wall','Lone Boulder','Pike Lake Boulder','Mt Work','Scafe Hill','Millstream Boulders','Feisty Rock']],['Saanich and Peninsula',['Cordova Bay (Timber Lane)','Mt Doug','Utgaard Boulder','Mt Newton','Petropolis','Beach Bum Boulder']],['In town',['Fleming Beach','Government House Bluffs','Gonzales Hill','Saxe Point']],['West Shore',['Mt Wells','Wasteland Boulder','Happy Valley Boulders','Boulder City','Mill Hill','Juan de Fuca Cliff','Devonian Park']],['Sooke and Juan de Fuca',['Sooke Potholes','The Bakery','Otter Point',"Gordon's Beach",'Muir Creek (Lost World)','Flea Beach','Green Cave','Jordan River (Babylon)','Chin Beach','Sombrio']]];
   const row=r=>`<li data-k="${r.k}" aria-selected="${sel===r.k}" tabindex="0"><span class="sc" style="background:${rgb(r.s)}">${r.s}</span><span><span class="nm">${esc(r.sp.n)}</span><br><span class="ar">${esc(r.sp.a)}</span></span><span class="tag">${r.raining?'raining':r.tideHigh?'tide in':r.dry<1?r.left+' h to dry':r.T.toFixed(0)+'° · '+r.RH+'%'}</span></li>`;

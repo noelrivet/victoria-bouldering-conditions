@@ -225,8 +225,8 @@ $('refresh').addEventListener('click',async()=>{const b=$('refresh'),st=$('rstat
   finally{b.disabled=false}});
 }
 
-/* cat easter egg: nug appears where the lasers end. Click it: a cop car pulls up, the cat lasers it, it explodes,
-   and the cat stays on the couch with snacks and TV until the nug is clicked again, which restarts everything. (chase() kept but unused) */
+/* cat easter egg: nug appears where the lasers end. Click it and a cop car comes. 2 times in 3 it chases the cat off the map;
+   1 time in 3 the cat lasers it, it explodes, and the cat stays on the couch with snacks and TV. Clicking the nug again restarts everything. */
 (()=>{const m=document.getElementById('mascot'),img=document.getElementById('catimg'),nug=document.getElementById('nug'),cop=document.getElementById('cop'),zap=document.getElementById('zap'),boom=document.getElementById('boom');
 if(!m||!img||!nug||!cop||!zap||!boom||!m.animate)return;const box=m.parentElement;let state='idle',busy=false,tn;
 ['catcouch.gif','boom.gif'].forEach(s=>{const i=new Image();i.src=s});
@@ -253,7 +253,7 @@ async function blast(W,mw,cw){
   await m.animate([{opacity:0},{opacity:1}],{duration:400}).finished;m.getAnimations().forEach(a=>a.cancel());state='couch'}
 nug.addEventListener('click',async()=>{if(busy)return;busy=true;
  try{const W=box.clientWidth,mw=m.offsetWidth;
-  if(state==='idle'){cop.hidden=false;const cw=cop.offsetWidth;await blast(W,mw,cw)}
+  if(state==='idle'){cop.hidden=false;const cw=cop.offsetWidth;if(Math.random()<1/3)await blast(W,mw,cw);else await chase(W,mw,cw)}
   else{img.src='catbong.gif?r='+Date.now();m.style.visibility='';m.style.opacity='';arm();state='idle'}}
  finally{busy=false}});
 })();

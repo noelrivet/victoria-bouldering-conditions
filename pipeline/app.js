@@ -37,7 +37,7 @@ $('st').innerHTML=D.stations.map(s=>{const[x,y]=px(s.lat,s.lon);return x>0&&x<10
 const vb={x:0,y:0,w:1000,h:H};let moved=false;
 function applyVB(){vb.w=Math.min(1000,Math.max(120,vb.w));vb.h=vb.w*H/1000;vb.x=Math.min(1000-vb.w,Math.max(0,vb.x));vb.y=Math.min(H-vb.h,Math.max(0,vb.y));
   svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);svg.style.setProperty('--pz',vb.w/1000);
-  const pxPerUnit=(svg.getScreenCTM&&svg.getScreenCTM()?.a)||svg.clientWidth/vb.w||1;let km=[1,2,5,10,20].find(k=>k*SC/111.32*pxPerUnit>70)||20;$('sbar').style.width=(km*SC/111.32*pxPerUnit)+'px';$('stxt').textContent=km+' km';
+  const pxPerUnit=(svg.getScreenCTM&&svg.getScreenCTM()?.a)||svg.clientWidth/vb.w||1;
   clearTimeout(applyVB.t);applyVB.t=setTimeout(labels,60);}
 function toUser(cx,cy){const m=svg.getScreenCTM&&svg.getScreenCTM();if(!m)return{x:vb.x+vb.w/2,y:vb.y+vb.h/2};const p=svg.createSVGPoint();p.x=cx;p.y=cy;return p.matrixTransform(m.inverse())}
 function zoomAt(f,cx,cy){const u=toUser(cx,cy),ux=u.x,uy=u.y;const nw=Math.min(1000,Math.max(120,vb.w*f));vb.x=ux-(ux-vb.x)*nw/vb.w;vb.y=uy-(uy-vb.y)*nw/vb.w;vb.w=nw;applyVB()}
@@ -224,3 +224,15 @@ $('refresh').addEventListener('click',async()=>{const b=$('refresh'),st=$('rstat
   catch(e){say(location.hostname.endsWith('github.io')?'Could not reach a weather service. Try again in a minute.':'Live refresh only works on the web version: noelrivet.github.io/victoria-bouldering-conditions')}
   finally{b.disabled=false}});
 }
+
+/* cat easter egg: nug appears after the lasers; click it to send a cop car after the cat; click again to bring the cat back and restart */
+(()=>{const m=document.getElementById('mascot'),img=document.getElementById('catimg'),nug=document.getElementById('nug'),cop=document.getElementById('cop');
+if(!m||!img||!nug||!cop||!m.animate)return;const box=m.parentElement;let gone=false,busy=false,tn;
+const arm=()=>{clearTimeout(tn);nug.hidden=true;tn=setTimeout(()=>{nug.hidden=false},5150)};arm();
+nug.addEventListener('click',()=>{if(busy)return;busy=true;const W=box.clientWidth,mw=m.offsetWidth;
+ if(!gone){cop.hidden=false;const cw=cop.offsetWidth,D=3400;
+  const car=cop.animate([{transform:`translateX(${cw+10}px)`},{transform:`translateX(${-(W+cw+40)}px)`}],{duration:D,easing:'linear',fill:'forwards'});
+  m.animate([{transform:'translate(0,0)'},{transform:'translate(0,-6px)',offset:.15},{transform:'translate(0,0)',offset:.3},{transform:`translate(${-(mw+30)}px,0)`}],{duration:1300,delay:D*0.42,easing:'ease-in',fill:'forwards'});
+  car.onfinish=()=>{m.style.visibility='hidden';m.getAnimations().forEach(a=>a.cancel());car.cancel();cop.hidden=true;gone=true;busy=false};
+ }else{img.src='catbong.gif#'+Date.now();m.style.visibility='';arm();gone=false;busy=false}
+});})();

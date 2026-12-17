@@ -54,10 +54,33 @@ def fill(a):
 def fc(sp):
     u=f"https://api.met.no/weatherapi/locationforecast/2.0/compact?lat={sp['lat']:.4f}&lon={sp['lon']:.4f}&altitude={max(0,int(sp['el']))}"
     d=get(u,{'User-Agent':'climbing-conditions-map/1.0 github.com'})
-    return {ts['time']:(ts['data']['instant']['details'].get('air_temperature'),ts['data']['instant']['details'].get('relative_humidity'),ts['data'].get('next_1_hours',{}).get('details',{}).get('precipitation_amount')) for ts in d['properties']['timeseries'] if 'next_1_hours' in ts['data']}
+    inst={};rain={}
+    for ts in d['properties']['timeseries']:
+        t=dt.datetime.fromisoformat(ts['time'].replace('Z','+00:00'));det=ts['data']['instant']['details']
+        inst[t]=(det.get('air_temperature'),det.get('relative_humidity'))
+        if 'next_1_hours' in ts['data']:rain[t]=ts['data']['next_1_hours']['details'].get('precipitation_amount',0)
+        elif 'next_6_hours' in ts['data']:
+            a=ts['data']['next_6_hours']['details'].get('precipitation_amount',0)/6
+            for k in range(6):rain.setdefault(t+dt.timedelta(hours=k),a)
+    ks=sorted(inst);out={}
+    t=ks[0]
+    while t<=ks[-1]:
+        if t in inst:T,RH=inst[t]
+        else:
+            lo=max(k for k in ks if k<t);hi=min(k for k in ks if k>t);f=(t-lo)/(hi-lo)
+            T=inst[lo][0]+(inst[hi][0]-inst[lo][0])*f;RH=inst[lo][1]+(inst[hi][1]-inst[lo][1])*f
+        out[t.strftime('%Y-%m-%dT%H:00:00Z')]=(T,RH,rain.get(t,0))
+        t+=dt.timedelta(hours=1)
+    return out
 with cf.ThreadPoolExecutor(4) as ex:fcs=list(ex.map(fc,spots))
-fh=sorted(t for t in fcs[0] if t>hours[-1])
-fh=[t for t in fh if all(t in f for f in fcs)][:60]
+# forecast through the end of the 4th day after today (Pacific time)
+try:
+    from zoneinfo import ZoneInfo;tz=ZoneInfo('America/Vancouver')
+except Exception:tz=dt.timezone(dt.timedelta(hours=-8))
+loc_today=now.astimezone(tz).date()
+limit=dt.datetime.combine(loc_today+dt.timedelta(days=5),dt.time(0),tz).astimezone(dt.timezone.utc).strftime('%Y-%m-%dT%H:00:00Z')
+fh=sorted(t for t in fcs[0] if hours[-1]<t<limit)
+fh=[t for t in fh if all(t in f for f in fcs)]
 # 3. tides (DFO predictions)
 tides={}
 codes={s['tideSt'][0] for s in spots if s.get('tideSt')}

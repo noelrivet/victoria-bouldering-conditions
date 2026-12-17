@@ -1,0 +1,74 @@
+{
+ "built": "2026-12-17T21:00:00Z",
+ "windows": [
+  {
+   "spot": "Jordan River (Babylon)",
+   "start": "2026-12-21T19:00:00Z",
+   "end": "2026-12-22T06:00:00Z",
+   "peak": 88,
+   "hours": 12
+  },
+  {
+   "spot": "Sombrio",
+   "start": "2026-12-21T20:00:00Z",
+   "end": "2026-12-22T06:00:00Z",
+   "peak": 81,
+   "hours": 11
+  },
+  {
+   "spot": "Francis King Wall",
+   "start": "2026-12-21T21:00:00Z",
+   "end": "2026-12-22T06:00:00Z",
+   "peak": 72,
+   "hours": 10
+  },
+  {
+   "spot": "Feisty Rock",
+   "start": "2026-12-21T21:00:00Z",
+   "end": "2026-12-22T06:00:00Z",
+   "peak": 72,
+   "hours": 10
+  },
+  {
+   "spot": "Mt Doug",
+   "start": "2026-12-21T21:00:00Z",
+   "end": "2026-12-22T06:00:00Z",
+   "peak": 72,
+   "hours": 10
+  },
+  {
+   "spot": "Utgaard Boulder",
+   "start": "2026-12-21T21:00:00Z",
+   "end": "2026-12-22T06:00:00Z",
+   "peak": 72,
+   "hours": 10
+  },
+  {
+   "spot": "Government House Bluffs",
+   "start": "2026-12-21T21:00:00Z",
+   "end": "2026-12-22T06:00:00Z",
+   "peak": 72,
+   "hours": 10
+  },
+  {
+   "spot": "Cordova Bay (Timber Lane)",
+   "start": "2026-12-22T01:00:00Z",
+   "end": "2026-12-22T06:00:00Z",
+   "peak": 72,
+   "hours": 6
+  }
+ ],
+ "now": {
+  "spot": "Fleming Beach",
+  "score": 1
+ },
+ "stations": 11,
+ "forecast_hours": 105,
+ "tide_stations": [
+  "07013",
+  "07020",
+  "07140",
+  "08525",
+  "07010"
+ ]
+}

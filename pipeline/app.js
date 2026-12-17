@@ -71,7 +71,10 @@ function render(){
   const order=[...R].sort((a,b)=>b.s-a.s||b.base-a.base||a.left-b.left);
   $('pts').innerHTML=[...R].sort((a,b)=>(a.k===sel)-(b.k===sel)||a.s-b.s).map(r=>{const[x,y]=pos[r.k],s=sel===r.k;return`<g class="spot pin" data-k="${r.k}" style="transform:translate(${x}px,${y}px) scale(calc(var(--pz) * ${s?1.25:1}))"><title>${esc(r.sp.n)}: ${r.s}/100</title><path d="M0 0 L-9 -16 A13 13 0 1 1 9 -16Z" fill="${rgb(r.s)}" stroke="var(--edge)" stroke-width="${s?3:1.5}"/><text y="-21" text-anchor="middle">${r.s}</text></g>`}).join('');
   lastOrder=order;labels();
-  $('rank').innerHTML=order.map((r,i)=>`<li data-k="${r.k}" aria-selected="${sel===r.k}" tabindex="0"><span class="sc" style="background:${rgb(r.s)}">${r.s}</span><span><span class="nm">${esc(r.sp.n)}</span><br><span class="ar">${esc(r.sp.a)}</span></span><span class="tag">${r.raining?'raining':r.tideHigh?'tide in':r.dry<1?r.left+' h to dry':r.T.toFixed(0)+'° · '+r.RH+'%'}</span></li>`).join('');
+  const G=[['Highlands',['Cyberia','Head Cut Off Cliff','Hundred Acre Wood','Body Boulder','Francis King Wall','Lone Boulder','Pike Lake Boulder','Mt Work','Scafe Hill','Millstream Boulders','Feisty Rock']],['Saanich and Peninsula',['Cordova Bay (Timber Lane)','Mt Doug','Utgaard Boulder','Mt Newton','Petropolis']],['In town',['Fleming Beach','Government House Bluffs','Gonzales Hill','Saxe Point']],['West Shore',['Mt Wells','Wasteland Boulder','Happy Valley Boulders','Boulder City']],['Sooke and Juan de Fuca',['Sooke Potholes','Otter Point',"Gordon's Beach",'Muir Creek (Lost World)','Flea Beach','Green Cave','Jordan River (Babylon)','Sombrio']]];
+  const row=r=>`<li data-k="${r.k}" aria-selected="${sel===r.k}" tabindex="0"><span class="sc" style="background:${rgb(r.s)}">${r.s}</span><span><span class="nm">${esc(r.sp.n)}</span><br><span class="ar">${esc(r.sp.a)}</span></span><span class="tag">${r.raining?'raining':r.tideHigh?'tide in':r.dry<1?r.left+' h to dry':r.T.toFixed(0)+'° · '+r.RH+'%'}</span></li>`;
+  const groups=G.map(([g,ns])=>{const rs=ns.map(n=>R.find(r=>r.sp.n===n)).filter(Boolean).sort((a,b)=>b.s-a.s||a.left-b.left);return{g,rs,best:rs[0].s}}).sort((a,b)=>b.best-a.best);
+  $('rank').innerHTML=groups.map(({g,rs,best})=>`<li class="gh"><span>${g}</span><span class="gb" style="background:${rgb(best)}">best ${best}</span></li>${rs.map(row).join('')}`).join('');
   $('when').textContent=when(idx)+(idx===last?' (latest reading)':idx>last?' (forecast)':' (observed)');
   const b=order[0];
   if(b.s>=60){$('headline').textContent=`Go climb: ${b.sp.n} leads at ${b.s}/100`;$('subline').textContent=`${b.T.toFixed(1)} °C and ${b.RH}% humidity there, and the rock has had time to dry.`}
@@ -89,7 +92,7 @@ function detail(r){
   $('detail').innerHTML=`<div style="display:flex;gap:14px;align-items:center"><span class="sc big" style="background:${rgb(r.s)}">${r.s}<small>/100</small></span><div><h2>${esc(sp.n)}</h2><span class="ar">${esc(sp.a)} · ${sp.el} m${Math.abs(sp.corr)>=0.3?` (observed temps adjusted ${sp.corr>0?'+':''}${sp.corr} °C for height)`:''}${sp.acc==='approx'?' · location estimated from the guide\'s directions':' · coordinates from the guide'}</span></div></div>
   <div class="bars">${bar('Temperature',r.ts,r.T.toFixed(1)+' °C')}${bar('Humidity',r.hs,r.RH+'%')}${bar('Dry rock',r.dry*100,r.raining?'raining':r.dry>=1?'dry':r.left+' h left')}</div>
   <div class="facts">${fact('Last rain',lastRain(sp,idx))}${fact('Rain, last 48 h',sum(sp.P,idx-47,idx).toFixed(1)+' mm')}${fact(idx>last?'Humidity (forecast)':'Humidity now',r.RH+'%')}${fact('Temperature',r.T.toFixed(1)+' °C')}</div>
-  <h3 class="h3">Weather: 2 days back, today and tomorrow</h3>
+  <h3 class="h3">Weather: 2 days back to 4 days ahead</h3>
   ${days(sp)}
   ${tideChart(sp)}
   <h3 class="h3">Humidity over the next 6 hours</h3>
@@ -100,6 +103,8 @@ function detail(r){
   <p>${esc(sp.d)}</p>
   ${sp.c.length?`<p class="note"><b>Top 50 classics here:</b> ${sp.c.map(esc).join(', ')}</p>`:''}
   ${sp.tide?'<p class="warn">Tide-dependent beach spot: check the tide table before going.</p>':''}${sp.river?'<p class="warn">River spot: water level rises after rain.</p>':''}`;
+  {const dz=$('detail').querySelector('.days'),dn=dz&&dz.querySelector('.day.on');if(dn)dz.scrollLeft=Math.max(0,dn.offsetLeft-dz.offsetLeft-160)}
+  {const hz=$('detail').querySelector('.hours'),nw=hz&&(hz.querySelector('.now')||hz.children[1]);if(nw)hz.scrollLeft=Math.max(0,nw.offsetLeft-hz.offsetLeft-140)}
 }
 function sum(a,i,j){let t=0;for(let k=Math.max(0,i);k<=j;k++)t+=a[k];return t}
 function fact(l,v){return`<div><span>${l}</span><b>${v}</b></div>`}
@@ -110,9 +115,10 @@ const dkey=i=>dfmt.format(new Date(D.hours[i]));
 const nowKey=dkey(D.obsEnd);
 let selDay=null;
 function days(sp){
-  const keys=[...new Set(D.hours.map((_,i)=>dkey(i)))];const ki=keys.indexOf(nowKey);const want=keys.slice(Math.max(0,ki-2),ki+2);
+  const keys=[...new Set(D.hours.map((_,i)=>dkey(i)))];const ki=keys.indexOf(nowKey);const want=keys.slice(Math.max(0,ki-2),ki+5);
   if(!want.includes(selDay))selDay=nowKey;
-  const lab=['2 days ago','Yesterday','Today','Tomorrow'],off=2-Math.min(2,ki);
+  const wd=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Vancouver',weekday:'long'}),off=2-Math.min(2,ki);
+  const lab=want.map((k,j)=>{const d=j-Math.min(2,ki);return d===-2?'2 days ago':d===-1?'Yesterday':d===0?'Today':d===1?'Tomorrow':wd.format(new Date(D.hours[D.hours.findIndex((_,i)=>dkey(i)===k)]))});lab.unshift(...Array(off).fill(''));
   const idxOf=k=>D.hours.map((_,i)=>i).filter(i=>dkey(i)===k);
   const hf=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Vancouver',hour:'numeric'});
   const cards=want.map((k,j)=>{const ix=idxOf(k);const T=ix.map(i=>sp.T[i]),RH=ix.map(i=>sp.RH[i]);
@@ -138,19 +144,19 @@ function days(sp){
   let g2=frame();
   for(let t=Math.ceil(tl/5)*5;t<=th;t+=5)g2+=`<text x="${W-4}" y="${yT(t)-3}" font-size="11" text-anchor="end" fill="var(--mute)">${t}°</text><line x1="0" x2="${W}" y1="${yT(t)}" y2="${yT(t)}" stroke="var(--line)" stroke-width=".5"/>`;
   g2+=`<line x1="0" x2="${W}" y1="${yT(3)}" y2="${yT(3)}" stroke="#d9462b" stroke-dasharray="4 4"/><text x="4" y="${yT(3)-4}" font-size="12" fill="#d9462b">3 °C ideal</text><polyline points="${pl('T',yT)}" fill="none" stroke="#d9462b" stroke-width="2"/>`;
-  const hrs=sd.map(i=>`<div class="${i===last?'now':''}${i>last?' fc':''}"><span>${hf.format(new Date(D.hours[i]))}</span><b>${sp.T[i].toFixed(0)}°</b><b style="color:${sp.RH[i]<=80?'#7a9a10':'#4082be'}">${sp.RH[i]}%</b><small>${sp.P[i]>=0.1?sp.P[i].toFixed(1):''}</small></div>`).join('');
-  return`<div class="days">${cards}</div>
+  const hrs=sd.map(i=>{const v=score(sp,i).s,c=col(v),dark=(c[0]*.3+c[1]*.59+c[2]*.11)<140;return`<div class="hc${i===last?' now':''}${i>last?' fc':''}" style="background:${rgb(v)};color:${dark?'#fff':'#111'}"><span>${hf.format(new Date(D.hours[i]))}</span><b class="hs">${v}</b><b>${sp.T[i].toFixed(0)}°</b><b class="${sp.RH[i]<=80?'ok':''}">${sp.RH[i]}%</b><small>${sp.P[i]>=0.1?sp.P[i].toFixed(1):''}</small></div>`}).join('');
+  return`<div class="hwrap"><button type="button" data-ds="-1" aria-label="Earlier days">‹</button><div class="days">${cards}</div><button type="button" data-ds="1" aria-label="Later days">›</button></div>
   <h3 class="h3">Humidity</h3><svg class="wx" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Hourly humidity and rain">${g1}</svg>
   <h3 class="h3">Temperature</h3><svg class="wx" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Hourly temperature">${g2}</svg>
   <p class="note">Shaded bars are rain per hour. Left of "now" is measured, right is forecast. The highlighted band is the day you picked above.</p>
   <h3 class="h3">Hour by hour: ${lab[want.indexOf(selDay)+off]||selDay}</h3>
-  <div class="hours scroll"><div class="hl"><span>Time</span><b>Temp</b><b>Humidity</b><small>Rain mm</small></div>${hrs}</div>`;
+  <div class="hwrap"><button type="button" data-hs="-1" aria-label="Earlier hours">‹</button><div class="hours"><div class="hl"><span>Time</span><b>Score</b><b>Temp</b><b>Humidity</b><small>Rain mm</small></div>${hrs}</div><button type="button" data-hs="1" aria-label="Later hours">›</button></div>`;
 }
 let lastOrder=[];
 function labels(){const z=1000/vb.w,placed=[];let lb='';
   for(const r of lastOrder){const[x,y]=pos[r.k];if(x<vb.x||x>vb.x+vb.w||y<vb.y||y>vb.y+vb.h)continue;if(placed.some(([a,b])=>Math.abs(a-x)*z<110&&Math.abs(b-y)*z<18))continue;placed.push([x,y]);lb+=`<g class="zs" style="transform:translate(${x}px,${y}px) scale(var(--pz))"><text class="lbl" x="14" y="-16">${esc(r.sp.n)}</text></g>`}
   $('lb').innerHTML=lb;}
-function tideChart(sp){if(!sp.W)return'';const keys=[...new Set(D.hours.map((_,i)=>dkey(i)))],ki=keys.indexOf(nowKey),want=keys.slice(Math.max(0,ki-2),ki+2);
+function tideChart(sp){if(!sp.W)return'';const keys=[...new Set(D.hours.map((_,i)=>dkey(i)))],ki=keys.indexOf(nowKey),want=keys.slice(Math.max(0,ki-2),ki+5);
   const ix=D.hours.map((_,i)=>i).filter(i=>want.includes(dkey(i))),i0=ix[0],i1=ix.at(-1),n=i1-i0+1,W=800,Hh=150,x=i=>(i-i0+.5)*W/n;
   const v=sp.W.slice(i0,i1+1).filter(a=>a!=null),mx=Math.max(3.5,...v),y=h=>Hh-20-h*(Hh-36)/mx;
   let g='';if(sp.tMax!=null){g+=`<rect x="0" y="0" width="${W}" height="${y(sp.tMax)}" fill="#4082be" opacity=".1"/><line x1="0" x2="${W}" y1="${y(sp.tMax)}" y2="${y(sp.tMax)}" stroke="#4082be" stroke-dasharray="4 4"/><text x="4" y="${y(sp.tMax)-4}" font-size="12" fill="#4082be">${sp.tMax} m: climbable below this line</text>`}
@@ -159,7 +165,7 @@ function tideChart(sp){if(!sp.W)return'';const keys=[...new Set(D.hours.map((_,i
   if(idx>=i0&&idx<=i1&&sp.W[idx]!=null)g+=`<circle cx="${x(idx)}" cy="${y(sp.W[idx])}" r="4" fill="#1d6a8c"/>`;
   const cur=sp.W[idx];
   return`<h3 class="h3">Tide at ${esc(sp.tSt)}: ${cur==null?'n/a':cur.toFixed(1)+' m'}${sp.tMax!=null&&cur!=null?(cur>sp.tMax?' (too high to climb)':' (low enough)'):''}</h3><svg class="wx" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Tide height">${g}</svg>${sp.tMax==null?'<p class="note">The guide gives no tide cut-off here, so the tide is shown but not scored.</p>':''}`}
-function pick(e){if(moved)return;const dy=e.target.closest('[data-day]');if(dy){selDay=dy.dataset.day;render();return}const t=e.target.closest('[data-k]');if(t){sel=+t.dataset.k;render()}}
+function pick(e){if(moved)return;const db=e.target.closest('[data-ds]');if(db){const dz=$('detail').querySelector('.days');dz.scrollBy({left:+db.dataset.ds*dz.clientWidth*0.8,behavior:'smooth'});return}const hb=e.target.closest('[data-hs]');if(hb){const hz=$('detail').querySelector('.hours');hz.scrollBy({left:+hb.dataset.hs*hz.clientWidth*0.8,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return}const dy=e.target.closest('[data-day]');if(dy){selDay=dy.dataset.day;render();return}const t=e.target.closest('[data-k]');if(t){sel=+t.dataset.k;render();if(e.currentTarget===$('rank'))$('detail').scrollIntoView({block:'start'})}}
 svg.addEventListener('click',pick);$('detail').addEventListener('click',pick);$('rank').addEventListener('click',pick);
 $('rank').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}});
 const sl=$('t');sl.max=end;sl.value=idx;

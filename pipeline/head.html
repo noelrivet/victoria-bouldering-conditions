@@ -16,7 +16,12 @@ header,main,footer{max-width:1240px;margin:0 auto;padding:0 18px}
 header{padding-top:26px}
 h1{font-family:Fraunces,serif;font-size:clamp(30px,4.6vw,50px);line-height:1.05;font-weight:800;margin:0 0 8px;max-width:22ch}
 .sub{color:var(--mute);margin:0 0 18px;max-width:70ch}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(min-width:901px){.grid>div:first-child{position:sticky;top:10px}}
+#detail{margin-top:0!important;margin-bottom:22px}
+.rankh{margin-top:6px}
+ol#rank li.gh{display:flex;justify-content:space-between;align-items:center;cursor:default;background:var(--ink);color:var(--bg);padding:6px 10px;margin-top:10px;border:0;font-weight:700;font-size:14px}.gb{color:#111;border-radius:4px;padding:1px 8px;font-size:13px}
+.hours .hc{width:54px;border-radius:5px;margin:0 1px}.hours .hc b.hs{font-size:17px}.hours .hc span,.hours .hc small{color:inherit;opacity:.8}.hours .hc b.ok{text-decoration:underline;text-decoration-thickness:2px}.hours .hc.now{outline:3px solid var(--ink);outline-offset:-1px}.hours .hc.fc{opacity:.85}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
 .mapbox{background:var(--sea);border:2px solid var(--ink);border-radius:4px;overflow:hidden;position:relative}
 svg#map{display:block;width:100%;height:auto;touch-action:none;cursor:grab;--pz:1}svg#map:active{cursor:grabbing}
@@ -31,7 +36,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 #when{font-variant-numeric:tabular-nums;font-weight:700}
 .legend{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);flex-wrap:wrap}
 .ramp{width:200px;height:12px;border-radius:6px}
-ol#rank{list-style:none;margin:0;padding:0;max-height:640px;overflow:auto;border-top:3px solid var(--ink)}
+ol#rank{list-style:none;margin:0;padding:0;border-top:3px solid var(--ink)}
+.rankh{font-family:Fraunces,serif;font-size:20px;margin:0 0 6px}
+@media(max-width:900px){ol#rank{max-height:480px;overflow:auto}}
 ol#rank li{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 4px;border-bottom:1px solid var(--line);cursor:pointer}
 ol#rank li[aria-selected=true]{background:color-mix(in srgb,var(--acc) 12%,transparent)}
 .sc{font-weight:800;font-size:20px;text-align:center;border-radius:5px;padding:4px 0;color:#111}
@@ -64,12 +71,13 @@ section h2{font-family:Fraunces,serif;font-size:28px;margin:0 0 10px;line-height
 .hum{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;align-items:end;height:130px}
 .hum div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:13px}
 .hum i{width:70%;border-radius:4px 4px 0 0;display:block;max-height:70px}.hum b{font-variant-numeric:tabular-nums}.hum small,.hum span{color:var(--mute);font-size:12px}
-.days{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 2px 10px;scrollbar-width:thin}.days .day{flex:none;width:150px;scroll-snap-align:start}
 @media(max-width:560px){.days{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .day{border:1px solid var(--line);border-radius:6px;padding:8px;font-size:13px;text-align:left;min-height:0;background:var(--card);color:var(--ink);cursor:pointer;display:block;width:100%}.day.on{border:2px solid var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--card))}
 .day .dl{display:block;color:var(--mute)}.day b{display:block;font-size:15px}.day small{color:var(--mute)}
 .day dl{margin:6px 0 0;display:grid;grid-template-columns:auto auto;gap:2px 6px}.day dt{color:var(--mute)}.day dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
-.hours{display:flex;gap:2px;padding-bottom:6px}.hours div{flex:none;width:50px;display:grid;gap:2px;text-align:center;font-size:13px;padding:4px 0;border-radius:4px}
+.hwrap{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:center}.hwrap>button{width:44px;height:44px;padding:0;font-size:20px}
+.hours{display:flex;gap:2px;padding:6px 0 10px;overflow-x:auto;scroll-snap-type:x proximity;border:1px solid var(--line);border-radius:6px;background:var(--card);scrollbar-width:thin}.hours>div{scroll-snap-align:start}.hours .hl{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:4px 0 6px -4px rgba(0,0,0,.25)}.hours div{flex:none;width:50px;display:grid;gap:2px;text-align:center;font-size:13px;padding:4px 0;border-radius:4px}
 .hours .hl{width:72px;text-align:left;color:var(--mute)}.hours .hl b{font-weight:400}.hours span,.hours small{color:var(--mute);font-size:12px;min-height:16px}.hours b{font-variant-numeric:tabular-nums}
 .hours .now{outline:2px solid var(--ink)}.hours .fc{background:color-mix(in srgb,var(--line) 40%,transparent)}
 svg.wx{width:100%;height:auto;display:block;margin-top:10px}
@@ -93,9 +101,10 @@ footer{padding-bottom:40px;font-size:14px;color:var(--mute)}
 <button id="now" type="button">Latest</button>
 </div>
 <div class="legend"><span>Score out of 100: 0 wet / no-go</span><canvas class="ramp" id="ramp" width="200" height="12"></canvas><span>100 prime</span><span>· dots are weather stations</span></div>
-<div id="detail"></div>
 </div>
 <div>
+<div id="detail"></div>
+<h2 class="rankh">All crags by region</h2>
 <ol id="rank" aria-label="Areas ranked by score"></ol>
 </div>
 </div>

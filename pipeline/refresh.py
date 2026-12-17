@@ -114,7 +114,7 @@ tS=lambda t:max(0,min(100,100-5*(3-t) if t<=3 else 100-7*(t-3)));hS=lambda h:100
 def score(sp,i):
     P=sp['P'];since=0;j=i
     while j>=0 and P[j]<0.2:since+=1;j-=1
-    r72=sum(P[max(0,i-71):i+1]);need=min(72,24+4*r72);dry=0 if P[i]>=0.2 else min(1,since/need)
+    r72=sum(P[max(0,i-71):i+1]);need=min(72,24+4*r72)/sp.get('dm',1);dry=0 if P[i]>=0.2 else min(1,since/need)
     s=dry*(0.55*tS(sp['T'][i])+0.45*hS(sp['RH'][i]))
     if sp.get('tMax') is not None and sp['W'][i] is not None and sp['W'][i]>sp['tMax']:s=0
     return round(s)

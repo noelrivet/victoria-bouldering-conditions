@@ -13,7 +13,7 @@
 "Twilight Games V4",
 "Obey My Slopers V4/5",
 "Time to Fly V6",
-"Alzheimer\u2019s Toro V6",
+"Alzheimer’s Toro V6",
 "Cyber Green V8",
 "The Iron Curtain V8",
 "A Moveable Feast V9",
@@ -40,7 +40,8 @@
 "tide": false,
 "river": false,
 "el": 80,
-"tideSt": null
+"tideSt": null,
+"dm": 2.0
 },
 {
 "n": "Hundred Acre Wood",
@@ -95,7 +96,8 @@
 "tide": false,
 "river": false,
 "el": 85,
-"tideSt": null
+"tideSt": null,
+"dm": 2.0
 },
 {
 "n": "Pike Lake Boulder",
@@ -110,7 +112,8 @@
 "tide": false,
 "river": false,
 "el": 81,
-"tideSt": null
+"tideSt": null,
+"dm": 2.0
 },
 {
 "n": "Mt Work",
@@ -195,7 +198,8 @@
 "07140",
 "Finnerty Cove",
 1.6
-]
+],
+"dm": 2.0
 },
 {
 "n": "Fleming Beach",
@@ -208,7 +212,8 @@
 "tide": true,
 "river": false,
 "el": 0,
-"tideSt": null
+"tideSt": null,
+"dm": 2.0
 },
 {
 "n": "Feisty Rock",
@@ -476,7 +481,8 @@ null
 "tide": true,
 "river": false,
 "el": 5,
-"tideSt": null
+"tideSt": null,
+"dm": 2.0
 },
 {
 "n": "Gordon's Beach",
@@ -506,6 +512,79 @@ null
 "tide": true,
 "river": false,
 "el": 53,
+"tideSt": null
+},
+{
+"n": "Mill Hill",
+"a": "Langford (Mill Hill Regional Park)",
+"lat": 48.456,
+"lon": -123.498,
+"acc": "approx",
+"d": "Small bluffs and the lone Grad Boulder near the summit (developed 2007). Guide has limited info; potential for moderates.",
+"c": [],
+"tide": false,
+"river": false,
+"el": 190,
+"tideSt": null
+},
+{
+"n": "Beach Bum Boulder",
+"a": "Hollydene Park, Saanich",
+"lat": 48.4745,
+"lon": -123.302,
+"acc": "approx",
+"d": "Small boulder with short fun lines close to the university. Developed by Adam Johnson.",
+"c": [],
+"tide": false,
+"river": false,
+"el": 30,
+"tideSt": null
+},
+{
+"n": "Devonian Park",
+"a": "Metchosin",
+"lat": 48.366,
+"lon": -123.5555,
+"acc": "approx",
+"d": "Solid rock on the beach; hike down from the trailhead and it is on your right.",
+"c": [],
+"tide": true,
+"river": false,
+"el": 5,
+"tideSt": [
+"07020",
+"Sooke",
+null
+]
+},
+{
+"n": "Chin Beach",
+"a": "Juan de Fuca Trail",
+"lat": 48.462,
+"lon": -124.185,
+"acc": "approx",
+"d": "45 min hike to a sandstone prow (likely tide-dependent) and big sandstone caves that can be wet. Dojo Beach sector further along.",
+"c": [],
+"tide": true,
+"river": false,
+"el": 5,
+"tideSt": [
+"08525",
+"Port Renfrew",
+null
+]
+},
+{
+"n": "Juan de Fuca Cliff",
+"a": "Juan de Fuca Rec Centre, Colwood",
+"lat": 48.447,
+"lon": -123.469,
+"acc": "approx",
+"d": "Pocketed limestone cliff, now inside the rec centre play park. Access would need to be sorted first.",
+"c": [],
+"tide": false,
+"river": false,
+"el": 40,
 "tideSt": null
 }
 ]

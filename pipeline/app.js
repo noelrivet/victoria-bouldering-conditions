@@ -14,7 +14,7 @@ function score(sp,i){
   let since=0,j=i;while(j>=0&&P[j]<0.2){since++;j--}
   const rain72=P.slice(Math.max(0,i-71),i+1).reduce((a,b)=>a+b,0);
   const rain24=P.slice(Math.max(0,i-23),i+1).reduce((a,b)=>a+b,0);
-  const need=Math.min(72,24+4*rain72);
+  const need=Math.min(72,24+4*rain72)/(sp.dm||1);
   const dry=P[i]>=0.2?0:Math.min(1,since/need);
   const ts=tS(T),hs=hS(RH),base=0.55*ts+0.45*hs,tideHigh=sp.tMax!=null&&sp.W&&sp.W[i]!=null&&sp.W[i]>sp.tMax;
   return{T,RH,ts,hs,dry,since:j<0?null:since,need,rain24,rain72,left:Math.max(0,Math.ceil(need-since)),raining:P[i]>=0.2,tideHigh,s:tideHigh?0:Math.round(dry*base),base:Math.round(base)};
@@ -70,9 +70,9 @@ function render(){
   const R=D.spots.map((sp,k)=>({sp,k,...score(sp,idx)}));
   heat(R.map(r=>r.s));
   const order=[...R].sort((a,b)=>b.s-a.s||b.base-a.base||a.left-b.left);
-  $('pts').innerHTML=[...R].sort((a,b)=>(a.k===sel)-(b.k===sel)||a.s-b.s).map(r=>{const[x,y]=pos[r.k],s=sel===r.k;return`<g class="spot pin" data-k="${r.k}" style="transform:translate(${x}px,${y}px) scale(calc(var(--pz) * ${s?1.25:1}))"><title>${esc(r.sp.n)}: ${r.s}/100</title><path d="M0 0 L-9 -16 A13 13 0 1 1 9 -16Z" fill="${rgb(r.s)}" stroke="var(--edge)" stroke-width="${s?3:1.5}"/><text y="-21" text-anchor="middle">${r.s}</text></g>`}).join('');
+  $('pts').innerHTML=[...R].sort((a,b)=>(a.k===sel)-(b.k===sel)||a.s-b.s).map(r=>{const[x,y]=pos[r.k],s=sel===r.k;return`<g class="spot pin" data-k="${r.k}" style="transform:translate(${x}px,${y}px) scale(calc(var(--pz) * ${s?1.25:1}))"><title>${esc(r.sp.n)}: ${r.s}/100</title><path d="M0 0 L-9 -16 A13 13 0 1 1 9 -16Z" fill="#d62828" stroke="var(--edge)" stroke-width="${s?3:1.5}"/><text y="-21" text-anchor="middle">${r.s}</text></g>`}).join('');
   lastOrder=order;labels();
-  const G=[['Highlands',['Cyberia','Head Cut Off Cliff','Hundred Acre Wood','Body Boulder','Francis King Wall','Lone Boulder','Pike Lake Boulder','Mt Work','Scafe Hill','Millstream Boulders','Feisty Rock']],['Saanich and Peninsula',['Cordova Bay (Timber Lane)','Mt Doug','Utgaard Boulder','Mt Newton','Petropolis']],['In town',['Fleming Beach','Government House Bluffs','Gonzales Hill','Saxe Point']],['West Shore',['Mt Wells','Wasteland Boulder','Happy Valley Boulders','Boulder City']],['Sooke and Juan de Fuca',['Sooke Potholes','Otter Point',"Gordon's Beach",'Muir Creek (Lost World)','Flea Beach','Green Cave','Jordan River (Babylon)','Sombrio']]];
+  const G=[['Highlands',['Cyberia','Head Cut Off Cliff','Hundred Acre Wood','Body Boulder','Francis King Wall','Lone Boulder','Pike Lake Boulder','Mt Work','Scafe Hill','Millstream Boulders','Feisty Rock']],['Saanich and Peninsula',['Cordova Bay (Timber Lane)','Mt Doug','Utgaard Boulder','Mt Newton','Petropolis','Beach Bum Boulder']],['In town',['Fleming Beach','Government House Bluffs','Gonzales Hill','Saxe Point']],['West Shore',['Mt Wells','Wasteland Boulder','Happy Valley Boulders','Boulder City','Mill Hill','Juan de Fuca Cliff','Devonian Park']],['Sooke and Juan de Fuca',['Sooke Potholes','Otter Point',"Gordon's Beach",'Muir Creek (Lost World)','Flea Beach','Green Cave','Jordan River (Babylon)','Chin Beach','Sombrio']]];
   const row=r=>`<li data-k="${r.k}" aria-selected="${sel===r.k}" tabindex="0"><span class="sc" style="background:${rgb(r.s)}">${r.s}</span><span><span class="nm">${esc(r.sp.n)}</span><br><span class="ar">${esc(r.sp.a)}</span></span><span class="tag">${r.raining?'raining':r.tideHigh?'tide in':r.dry<1?r.left+' h to dry':r.T.toFixed(0)+'° · '+r.RH+'%'}</span></li>`;
   const groups=G.map(([g,ns])=>{const rs=ns.map(n=>R.find(r=>r.sp.n===n)).filter(Boolean).sort((a,b)=>b.s-a.s||a.left-b.left);return{g,rs,best:rs[0].s}}).sort((a,b)=>b.best-a.best);
   $('rank').innerHTML=groups.map(({g,rs,best})=>`<li class="gh"><span>${g}</span><span class="gb" style="background:${rgb(best)}">best ${best}</span></li>${rs.map(row).join('')}`).join('');
@@ -98,7 +98,7 @@ function detail(r){
   ${tideChart(sp)}
   <h3 class="h3">Humidity over the next 6 hours</h3>
   <div class="hum">${nextH(sp,idx)}</div>
-  <p class="note">${r.raining?'Rain in this hour, so the score is 0.':r.dry>=1?'Rock has had enough drying time.':`About ${r.left} more dry hours needed (this rock needs ~${Math.round(r.need)} h after ${r.rain72.toFixed(1)} mm in 3 days).`}</p>
+  <p class="note">${r.raining?'Rain in this hour, so the score is 0.':r.dry>=1?'Rock has had enough drying time.':`About ${r.left} more dry hours needed (this rock needs ~${Math.round(r.need)} h after ${r.rain72.toFixed(1)} mm in 3 days${sp.dm&&sp.dm!==1?`, drying ×${sp.dm} for its rock`:''}).`}</p>
   <svg id="spark" viewBox="0 0 400 70" preserveAspectRatio="none" aria-label="Score over the last four days">${ser.map((v,i)=>`<rect x="${i*400/ser.length}" y="${66-v*0.6}" width="${400/ser.length+.3}" height="${v*0.6+1}" fill="${rgb(v)}"/>`).join('')}<line x1="${(last+1)*400/ser.length}" x2="${(last+1)*400/ser.length}" y1="0" y2="70" stroke="var(--mute)" stroke-dasharray="3 3"/><line x1="${(idx+.5)*400/ser.length}" x2="${(idx+.5)*400/ser.length}" y1="0" y2="70" stroke="var(--acc)" stroke-width="2"/></svg>
   <p class="note" style="margin-top:4px">Score over the last 4 days and the next day (right of the dashed line is forecast).</p>
   <p>${esc(sp.d)}</p>

@@ -33,6 +33,7 @@ ol#rank li.gh{display:flex;justify-content:space-between;align-items:center;curs
 svg#map{display:block;width:100%;height:auto;touch-action:none;cursor:grab;--pz:1}svg#map:active{cursor:grabbing}
 .zbtn{position:absolute;top:10px;left:10px;display:flex;flex-direction:column;gap:6px;z-index:2}.zbtn button{width:44px;height:44px;padding:0;font-size:22px;font-weight:700;border:2px solid var(--ink);background:var(--card)}
 .north{position:absolute;top:10px;right:14px;color:var(--ink);pointer-events:none}
+@media(max-width:600px){.zbtn{top:6px;left:6px;flex-direction:row;gap:4px}.zbtn button{width:30px;height:30px;font-size:16px;border-width:1.5px}.north{top:6px;right:8px}.north svg{width:16px;height:36px}}
 .mascot{position:absolute;left:0;bottom:6px;width:clamp(143px,23vw,245px);height:auto;pointer-events:none;image-rendering:pixelated;z-index:1}
 .sbar{position:absolute;left:clamp(72px,11vw,116px);bottom:12px;font-size:12px;pointer-events:none}.sbar div{height:6px;background:var(--ink);border:1px solid var(--ink);margin-bottom:2px}
 .ctrl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 0}

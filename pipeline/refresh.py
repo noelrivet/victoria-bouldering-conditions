@@ -121,15 +121,21 @@ stations=[dict(n=s.title(),lat=loc[s][0],lon=loc[s][1]) for s in st]
 data=dict(hours=allh,obsEnd=len(hours)-1,spots=out,stations=stations,map=bm,built=now.strftime('%Y-%m-%dT%H:%M:%SZ'))
 # 4. scores + best windows (same formula as the page)
 tS=lambda t:max(0,min(100,100 if t<=3 else 100-1.5*(t-3) if t<=20 else 74.5-2.5*(t-20) if t<=30 else 49.5-4*(t-30)))
-hS=lambda h:100 if h<=40 else 100-0.5*(h-40) if h<=80 else max(0,80-6*(h-80))
+def muSkin(t,h):
+    vpd=0.6112*math.exp(17.62*t/(243.12+t))*(1-h/100);ev=vpd/(vpd+0.4);so=max(0,(h-60)/40)**2
+    w=(1-0.5*ev)/(1+math.exp(-(t-17)/4))+0.5*so;return 1-0.4*min(1,max(0,(w-0.1)/0.7))
 def dewPt(t,h):
     g=math.log(max(1,h)/100)+17.62*t/(243.12+t);return 243.12*g/(17.62-g)
-fric=lambda d:1 if d<=20 else max(0.6,1-0.03*(d-20))
+def rockT(T,i):
+    r=T[max(0,i-36)]
+    for j in range(max(0,i-35),i+1):r+=(T[j]-r)*0.1535
+    return r
+muRock=lambda m:1-0.5*min(1,max(0,(2-m)/3))
 def score(sp,i):
     P=sp['P'];since=0;j=i
     while j>=0 and P[j]<0.2:since+=1;j-=1
     r72=sum(P[max(0,i-71):i+1]);need=min(72,24+4*r72)/sp.get('dm',1);dry=0 if P[i]>=0.2 else min(1,since/need)
-    T,RH=sp['T'][i],sp['RH'][i];s=dry*(0.55*tS(T)+0.45*hS(RH))*fric(dewPt(T,RH))
+    T,RH=sp['T'][i],sp['RH'][i];s=dry*(0.55*tS(T)+45*muSkin(T,RH))*muRock(rockT(sp['T'],i)-dewPt(T,RH))
     if sp.get('tMax') is not None and sp['W'][i] is not None and sp['W'][i]>sp['tMax']:s=0
     return round(s)
 wins=[]

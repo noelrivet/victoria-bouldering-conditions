@@ -9,11 +9,13 @@ function col(s){for(let i=1;i<stops.length;i++)if(s<=stops[i][0]){const[a,ca]=st
 const rgb=s=>`rgb(${col(s).join(',')})`;
 /* temperature: 100 at 3 °C or colder (colder only gets a ❄ warning); -1.5/°C to 20 °C, -2.5/°C to 30 °C, -4/°C above */
 const tS=t=>Math.max(0,Math.min(100,t<=3?100:t<=20?100-1.5*(t-3):t<=30?74.5-2.5*(t-20):49.5-4*(t-30)));
-/* humidity: 100 at 40% or less, easing to 80 at 80%, then -6 per % (0 at ~93%) */
-const hS=h=>h<=40?100:h<=80?100-0.5*(h-40):Math.max(0,80-6*(h-80));
-/* friction: dew point (Magnus) above 20 °C costs 3% per degree, at most 40% */
+/* skin grip (0.6-1): sweat rises with temperature, dry air evaporates it, skin soaks up water above ~60% humidity; wet skin slips on granite */
+const satVP=t=>0.6112*Math.exp(17.62*t/(243.12+t));
+const muSkin=(t,h)=>{const vpd=satVP(t)*(1-h/100),ev=vpd/(vpd+0.4),so=Math.max(0,(h-60)/40)**2,w=(1-0.5*ev)/(1+Math.exp(-(t-17)/4))+0.5*so;return 1-0.4*Math.min(1,Math.max(0,(w-0.1)/0.7))};
+/* rock surface (0.5-1): rock lags the air (6 h running average); damp once it is within 2 °C of the dew point, worst 1 °C below it */
 const dewPt=(t,h)=>{const a=17.62,b=243.12,g=Math.log(Math.max(1,h)/100)+a*t/(b+t);return b*g/(a-g)};
-const fric=d=>d<=20?1:Math.max(0.6,1-0.03*(d-20));
+const rockT=(sp,i)=>{let r=sp.T[Math.max(0,i-36)];for(let j=Math.max(0,i-35);j<=i;j++)r+=(sp.T[j]-r)*0.1535;return r};
+const muRock=m=>1-0.5*Math.min(1,Math.max(0,(2-m)/3));
 function score(sp,i){
   const T=sp.T[i],RH=sp.RH[i],P=sp.P;
   let since=0,j=i;while(j>=0&&P[j]<0.2){since++;j--}
@@ -21,8 +23,8 @@ function score(sp,i){
   const rain24=P.slice(Math.max(0,i-23),i+1).reduce((a,b)=>a+b,0);
   const need=Math.min(72,24+4*rain72)/(sp.dm||1);
   const dry=P[i]>=0.2?0:Math.min(1,since/need);
-  const ts=tS(T),hs=hS(RH),dp=dewPt(T,RH),fr=fric(dp),base=(0.55*ts+0.45*hs)*fr,tideHigh=sp.tMax!=null&&sp.W&&sp.W[i]!=null&&sp.W[i]>sp.tMax;
-  return{T,RH,ts,hs,dp,fr,cold:T<3,dry,since:j<0?null:since,need,rain24,rain72,left:Math.max(0,Math.ceil(need-since)),raining:P[i]>=0.2,tideHigh,s:tideHigh?0:Math.round(dry*base),base:Math.round(base)};
+  const ts=tS(T),ms=muSkin(T,RH),dp=dewPt(T,RH),tr=rockT(sp,i),mr=muRock(tr-dp),base=(0.55*ts+45*ms)*mr,tideHigh=sp.tMax!=null&&sp.W&&sp.W[i]!=null&&sp.W[i]>sp.tMax;
+  return{T,RH,ts,ms,dp,tr,mr,cold:T<3,dry,since:j<0?null:since,need,rain24,rain72,left:Math.max(0,Math.ceil(need-since)),raining:P[i]>=0.2,tideHigh,s:tideHigh?0:Math.round(dry*base),base:Math.round(base)};
 }
 const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Vancouver',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 const when=i=>fmt.format(new Date(D.hours[i]));
@@ -86,7 +88,7 @@ function render(){
   const b=order[0];
   if(b.s>=85){$('headline').textContent=`Sending Temps: ${b.sp.n} leads at ${b.s}/100`;$('subline').textContent=`${b.T.toFixed(1)} °C and ${b.RH}% humidity there, and the rock is fully dry. Time to try your project.`}
   else if(b.s>=43){$('headline').textContent=`Climb: ${b.sp.n} leads at ${b.s}/100`;$('subline').textContent=`${b.T.toFixed(1)} °C and ${b.RH}% humidity there, and the rock has had time to dry.`}
-  else if(b.s>=20){$('headline').textContent=`Marginal: ${b.sp.n} tops out at ${b.s}/100`;$('subline').textContent=`${b.T.toFixed(1)} °C, ${b.RH}% humidity. ${b.dry<1?`Rock needs about ${b.left} more dry hours.`:'Humidity is the main problem.'}`}
+  else if(b.s>=20){$('headline').textContent=`Marginal: ${b.sp.n} tops out at ${b.s}/100`;$('subline').textContent=`${b.T.toFixed(1)} °C, ${b.RH}% humidity. ${b.dry<1?`Rock needs about ${b.left} more dry hours.`:'Humid air or damp rock is the main problem.'}`}
   else{const soon=[...R].filter(r=>!r.raining).sort((a,c)=>a.left-c.left)[0];const avg=R.reduce((a,r)=>a+r.RH,0)/R.length;$('headline').textContent=R.some(r=>r.raining)?'Too wet to climb anywhere right now':'Rock is still wet everywhere';
     $('subline').textContent=`It's ${R[0].T.toFixed(0)} °C with about ${Math.round(avg)}% humidity across the region and ${Math.round(Math.max(...R.map(r=>r.rain72)))} mm of rain in the last 3 days. `+(soon?`Closest to dry: ${soon.sp.n}, roughly ${soon.left} dry hours away.`:'Rain was falling in the latest hour at every area.')}
   if(idx===last){let w=null;for(const sp of D.spots){const k=D.spots.indexOf(sp);for(let i=last+1;i<=end;i++){const v=score(sp,i).s;if(v>=50&&(!w||v>w.v))w={k,i,v}}}
@@ -98,7 +100,7 @@ function detail(r){
   const sp=r.sp,bar=(l,v,t)=>`<div class="bar"><span>${l}</span><div class="t"><i style="width:${v}%"></i></div><b>${t}</b></div>`;
   const ser=D.hours.map((_,i)=>score(sp,i).s);
   $('detail').innerHTML=`<div style="display:flex;gap:14px;align-items:center"><span class="sc big" style="background:${rgb(r.s)}">${r.s}<small>/100</small></span><div><h2><span class="cn">${esc(sp.n)}</span>${sp.doc?` <button type="button" class="doclink" title="Show this area's page from the Greater Victoria Bouldering guide">Guide</button>`:''}</h2><span class="ar">${esc(sp.a)} · ${sp.el} m</span></div></div><p class="adj">${Math.abs(sp.corr)>=0.3?`Observed temps adjusted ${sp.corr>0?'+':''}${sp.corr} °C for height · `:''}${sp.acc==='approx'?'Location estimated from the guide\'s directions':'Coordinates from the guide'}</p>
-  <div class="bars">${bar('Temperature',r.ts,r.T.toFixed(1)+' °C')}${bar('Humidity',r.hs,r.RH+'%')}${bar('Friction',r.fr*100,r.fr<1?'sticky (dew pt '+r.dp.toFixed(0)+' °C)':'good')}${bar('Dry rock',r.dry*100,r.raining?'raining':r.dry>=1?'dry':r.left+' h left')}</div>
+  <div class="bars">${bar('Temperature',r.ts,r.T.toFixed(1)+' °C')}${bar('Skin grip',r.ms*100,r.ms>=0.95?'good':r.ms>=0.8?(r.T>15?'sweaty':'clammy'):'greasy')}${bar('Rock surface',r.mr*100,r.mr>=1?'above dew pt':r.tr<=r.dp?'condensing':'near dew pt')}${bar('Dry rock',r.dry*100,r.raining?'raining':r.dry>=1?'dry':r.left+' h left')}</div>
   ${r.cold?`<p class="note cold">❄ Below 3 °C: fine for friction, but cold fingers. Bring layers and a warm-up.</p>`:''}
   <div class="facts">${fact('Last rain',lastRain(sp,idx))}${fact('Rain, last 48 h',sum(sp.P,idx-47,idx).toFixed(1)+' mm')}${fact(idx>last?'Humidity (forecast)':'Humidity now',r.RH+'%')}${fact('Temperature',r.T.toFixed(1)+' °C')}</div>
   <h3 class="h3">Weather: 2 days back to 4 days ahead</h3>

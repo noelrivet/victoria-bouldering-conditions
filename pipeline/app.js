@@ -180,7 +180,9 @@ svg.addEventListener('click',pick);$('detail').addEventListener('click',pick);$(
 $('rank').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}});
 const sl=$('t');sl.max=end;sl.value=idx;
 sl.addEventListener('input',()=>{idx=+sl.value;render()});
-$('now').addEventListener('click',()=>{idx=last;sl.value=idx;render()});
+const live=()=>location.hostname.endsWith('github.io'),stale=()=>Date.now()-Date.parse(D.hours[last])>75*60e3;
+let refreshing=null;const autoRefresh=()=>refreshing||(refreshing=refreshData(t=>{const r=$('rstat');if(r)r.textContent=t}).then(()=>{const r=$('rstat');if(r)r.textContent=''}).catch(()=>{const r=$('rstat');if(r)r.textContent='Could not reach a weather service. Showing the last saved reading.'}).finally(()=>{refreshing=null}));
+$('now').addEventListener('click',async()=>{const b=$('now');if(live()&&stale()){b.disabled=true;await autoRefresh();b.disabled=false}idx=last;sl.value=idx;render()});
 const rc=$('ramp').getContext('2d');for(let i=0;i<200;i++){rc.fillStyle=rgb(i/2);rc.fillRect(i,0,1,12)}
 function setFoot(){$('foot').textContent=`Updated ${when(last)} · Observed weather: Environment Canada stations (${D.stations.length}), hourly from ${when(0)} to ${when(last)} Pacific. Forecast to ${when(end)}: MET Norway Locationforecast. Areas: Greater Victoria Bouldering guide. Map: OpenStreetMap coastline, AWS Terrain Tiles relief.`;}
 setFoot();
@@ -188,7 +190,7 @@ applyVB();render();
 
 // ---- live refresh (works where the page may fetch: e.g. GitHub Pages) ----
 const HR=3600e3,iso=t=>new Date(t).toISOString().slice(0,13)+':00:00Z';
-async function jget(u){const r=await fetch(u);if(!r.ok)throw new Error(r.status+' '+u.split('?')[0]);return r.json()}
+async function jget(u){const r=await fetch(u,AbortSignal.timeout?{signal:AbortSignal.timeout(15000)}:{});if(!r.ok)throw new Error(r.status+' '+u.split('?')[0]);return r.json()}
 async function pool(items,n,fn,tick){const out=new Array(items.length);let i=0,done=0;await Promise.all(Array.from({length:n},async()=>{while(i<items.length){const k=i++;out[k]=await fn(items[k]);tick&&tick(++done,items.length)}}));return out}
 function idwAt(stns,lat,lon,f){let n=0,d=0;for(const s of stns){const v=s[f];if(v==null)continue;const dx=(lat-s.lat)*111,dy=(lon-s.lon)*111*Math.cos(48.5*Math.PI/180),w=1/Math.max(Math.hypot(dx,dy),1)**2;n+=w*v;d+=w}return d?n/d:null}
 async function refreshData(stat){
@@ -205,12 +207,14 @@ async function refreshData(stat){
   const tz='America/Vancouver',dk=new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'});
   const newLast=obsT.length?obsT.at(-1):lastObs;
   const today=dk.format(new Date(newLast));let lim=newLast;while(true){const k=dk.format(new Date(lim+HR));const days=(Date.parse(k)-Date.parse(today))/864e5;if(days>=5)break;lim+=HR}
-  const fcs=await pool(D.spots,6,async sp=>{const d=await jget(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${sp.lat.toFixed(4)}&lon=${sp.lon.toFixed(4)}&altitude=${Math.max(0,Math.round(sp.el||0))}`);
+  const fcs=await pool(D.spots,6,async sp=>{let d;try{d=await jget(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${sp.lat.toFixed(4)}&lon=${sp.lon.toFixed(4)}&altitude=${Math.max(0,Math.round(sp.el||0))}`);}catch(e){return null}
     const inst=new Map(),rain=new Map();for(const ts of d.properties.timeseries){const t=Date.parse(ts.time),x=ts.data.instant.details;inst.set(t,[x.air_temperature,x.relative_humidity]);
       if(ts.data.next_1_hours)rain.set(t,ts.data.next_1_hours.details.precipitation_amount||0);else if(ts.data.next_6_hours){const a=(ts.data.next_6_hours.details.precipitation_amount||0)/6;for(let k=0;k<6;k++)if(!rain.has(t+k*HR))rain.set(t+k*HR,a)}}
     const ks=[...inst.keys()].sort((a,b)=>a-b),out=new Map();
     for(let t=ks[0];t<=ks.at(-1);t+=HR){let v=inst.get(t);if(!v){const lo=ks.filter(k=>k<t).at(-1),hi=ks.find(k=>k>t),f=(t-lo)/(hi-lo);v=inst.get(lo).map((a,j)=>a+(inst.get(hi)[j]-a)*f)}out.set(t,[v[0],v[1],rain.get(t)||0])}
     return out},(a,b)=>stat(`Forecasts ${a}/${b}`));
+  if(fcs.every(m=>!m))throw new Error('no forecasts');
+  fcs.forEach((m,k)=>{if(m)return;let bd=1e9,bj=-1;fcs.forEach((o,j)=>{if(!o)return;const d=(D.spots[j].lat-D.spots[k].lat)**2+(D.spots[j].lon-D.spots[k].lon)**2;if(d<bd){bd=d;bj=j}});fcs[k]=fcs[bj]});
   const fT=[];for(let t=newLast+HR;t<=lim;t+=HR)if(fcs.every(m=>m.has(t)))fT.push(t);
   // rebuild series: keep the last 96 observed hours
   const keepObs=D.hours.slice(0,last+1).map(Date.parse).concat(obsT),drop=Math.max(0,keepObs.length-96);
@@ -257,7 +261,7 @@ async function applyModel(){const ms=D.spots.filter(s=>s.model);if(!ms.length)re
     const h=(await jget('https://api.open-meteo.com/v1/forecast?'+q)).hourly,mm=new Map(h.time.map((t,i)=>[t.slice(0,13),[h.temperature_2m[i],h.relative_humidity_2m[i],h.precipitation[i]]]));let c=0;
     for(let i=0;i<=D.obsEnd;i++){const v=mm.get(D.hours[i].slice(0,13));if(v&&!v.includes(null)){sp.T[i]=Math.round(v[0]*10)/10;sp.RH[i]=Math.round(v[1]);sp.P[i]=Math.round(v[2]*100)/100;c++}}
     if(c>D.obsEnd/2){sp.src='model';n++}}catch(e){}}));return n}
-if(location.hostname.endsWith('github.io'))applyModel().then(n=>{if(n)render()});
+if(live()){if(stale())autoRefresh();else applyModel().then(n=>{if(n)render()})}
 }
 
 /* cat easter egg: nug appears where the lasers end. Click it and a cop car comes. Half the time it chases the cat off the map;

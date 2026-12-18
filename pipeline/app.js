@@ -82,7 +82,7 @@ function render(){
   const groups=G.map(([g,ns])=>{const rs=ns.map(n=>R.find(r=>r.sp.n===n)).filter(Boolean).sort((a,b)=>b.s-a.s||a.left-b.left);return{g,rs,best:rs[0].s}}).sort((a,b)=>b.best-a.best);
   $('rank').innerHTML=groups.map(({g,rs,best})=>`<li class="gh"><span>${g}</span><span class="gb" style="background:${rgb(best)}">best ${best}</span></li>${rs.map(row).join('')}`).join('');
   filterRank();
-  $('when').textContent=when(idx)+(idx===last?' (latest reading)':idx>last?' (forecast)':' (observed)');
+  setWhen();
   const b=order[0];
   if(b.s>=85){$('headline').textContent=`Sending Temps: ${b.sp.n} leads at ${b.s}/100`;$('subline').textContent=`${b.T.toFixed(1)} °C and ${b.RH}% humidity there, and the rock is fully dry. Time to try your project.`}
   else if(b.s>=43){$('headline').textContent=`Climb: ${b.sp.n} leads at ${b.s}/100`;$('subline').textContent=`${b.T.toFixed(1)} °C and ${b.RH}% humidity there, and the rock has had time to dry.`}
@@ -180,8 +180,8 @@ svg.addEventListener('click',pick);$('detail').addEventListener('click',pick);$(
 $('rank').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(e)}});
 const sl=$('t');sl.max=end;sl.value=idx;
 sl.addEventListener('input',()=>{idx=+sl.value;render()});
-const live=()=>location.hostname.endsWith('github.io'),stale=()=>Date.now()-Date.parse(D.hours[last])>75*60e3;
-let refreshing=null;const autoRefresh=()=>refreshing||(refreshing=refreshData(t=>{const r=$('rstat');if(r)r.textContent=t}).then(()=>{const r=$('rstat');if(r)r.textContent=''}).catch(()=>{const r=$('rstat');if(r)r.textContent='Could not reach a weather service. Showing the last saved reading.'}).finally(()=>{refreshing=null}));
+function live(){return location.hostname.endsWith('github.io')}function stale(){return Date.now()-Date.parse(D.hours[last])>75*60e3}
+var refreshing=null;const autoRefresh=()=>refreshing||(refreshing=(refreshing=refreshData(t=>{const r=$('rstat');if(r)r.textContent=t}),setWhen(),refreshing).then(()=>{const r=$('rstat');if(r)r.textContent=''}).catch(()=>{const r=$('rstat');if(r)r.textContent='Could not reach a weather service. Showing the last saved reading.'}).finally(()=>{refreshing=null;setWhen()}));
 $('now').addEventListener('click',async()=>{const b=$('now');if(live()&&stale()){b.disabled=true;await autoRefresh();b.disabled=false}idx=last;sl.value=idx;render()});
 const rc=$('ramp').getContext('2d');for(let i=0;i<200;i++){rc.fillStyle=rgb(i/2);rc.fillRect(i,0,1,12)}
 function setFoot(){$('foot').textContent=`Updated ${when(last)} · Observed weather: Environment Canada stations (${D.stations.length}), hourly from ${when(0)} to ${when(last)} Pacific. Forecast to ${when(end)}: MET Norway Locationforecast. Areas: Greater Victoria Bouldering guide. Map: OpenStreetMap coastline, AWS Terrain Tiles relief.`;}
@@ -244,6 +244,11 @@ function filterRank(){const q=($('crq')?.value||'').trim().toLowerCase();let any
   if(head)head.hidden=!shown;$('crnone').hidden=any}
 $('crq')?.addEventListener('input',filterRank);
 var guideOn=false;
+var nowFmt=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Vancouver',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+function setWhen(){const w=$('when');if(!w)return;if(idx!==last){w.textContent=when(idx)+(idx>last?' (forecast)':' (observed)');return}
+ if(typeof live==='function'&&live()){if(refreshing){w.textContent='Updating to the current time…';return}if(!stale()){w.textContent=nowFmt.format(new Date())+' (now)';return}}
+ w.textContent=when(idx)+' (latest reading)'}
+setInterval(()=>{if(idx===last)setWhen()},30000);
 function fitH(){const h=$('headline');if(!matchMedia('(max-width:600px)').matches){h.style.removeProperty('font-size');return}let f=24;h.style.setProperty('font-size',f+'px','important');while(h.scrollWidth>h.clientWidth+1&&f>12){f-=0.5;h.style.setProperty('font-size',f+'px','important')}}
 new MutationObserver(fitH).observe($('headline'),{childList:true,characterData:true,subtree:true});addEventListener('resize',fitH);fitH();document.fonts&&document.fonts.ready.then(fitH);
 if(matchMedia('(max-width:600px)').matches){const hb=document.querySelector('.hact'),nw=$('now');if(hb&&nw){const w=document.createElement('div');w.className='btns';nw.parentNode.insertBefore(w,nw);w.appendChild(nw);w.appendChild(hb)}}

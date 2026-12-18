@@ -41,7 +41,7 @@ ${M.places.map(([n,la,lo,b])=>{const[x,y]=px(la,lo);return`<g class="pl zs" styl
 $('st').innerHTML=D.stations.map(s=>{const[x,y]=px(s.lat,s.lon);return x>0&&x<1000&&y>0&&y<H?`<circle class="zs" style="transform:translate(${x}px,${y}px) scale(var(--pz))" r="3" fill="var(--mute)"><title>${esc(s.n)} station</title></circle>`:''}).join('');
 const vb={x:0,y:0,w:1000,h:H};let moved=false;
 function applyVB(){vb.w=Math.min(1000,Math.max(120,vb.w));vb.h=vb.w*H/1000;vb.x=Math.min(1000-vb.w,Math.max(0,vb.x));vb.y=Math.min(H-vb.h,Math.max(0,vb.y));
-  svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);svg.style.setProperty('--pz',vb.w/1000);
+  svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);svg.style.setProperty('--pz',Math.pow(vb.w/1000,matchMedia('(max-width:600px)').matches?0.55:1));
   const pxPerUnit=(svg.getScreenCTM&&svg.getScreenCTM()?.a)||svg.clientWidth/vb.w||1;
   clearTimeout(applyVB.t);applyVB.t=setTimeout(labels,60);}
 function toUser(cx,cy){const m=svg.getScreenCTM&&svg.getScreenCTM();if(!m)return{x:vb.x+vb.w/2,y:vb.y+vb.h/2};const p=svg.createSVGPoint();p.x=cx;p.y=cy;return p.matrixTransform(m.inverse())}
@@ -97,7 +97,7 @@ function render(){
 function detail(r){
   const sp=r.sp,bar=(l,v,t)=>`<div class="bar"><span>${l}</span><div class="t"><i style="width:${v}%"></i></div><b>${t}</b></div>`;
   const ser=D.hours.map((_,i)=>score(sp,i).s);
-  $('detail').innerHTML=`<div style="display:flex;gap:14px;align-items:center"><span class="sc big" style="background:${rgb(r.s)}">${r.s}<small>/100</small></span><div><h2>${esc(sp.n)}${sp.doc?` <a class="doclink" href="${sp.doc}" target="_blank" rel="noopener" title="Open this area in the Greater Victoria Bouldering guide">Guide ↗</a>`:''}</h2><span class="ar">${esc(sp.a)} · ${sp.el} m${Math.abs(sp.corr)>=0.3?` (observed temps adjusted ${sp.corr>0?'+':''}${sp.corr} °C for height)`:''}${sp.acc==='approx'?' · location estimated from the guide\'s directions':' · coordinates from the guide'}</span></div></div>
+  $('detail').innerHTML=`<div style="display:flex;gap:14px;align-items:center"><span class="sc big" style="background:${rgb(r.s)}">${r.s}<small>/100</small></span><div><h2><span class="cn">${esc(sp.n)}</span>${sp.doc?` <button type="button" class="doclink" title="Show this area's page from the Greater Victoria Bouldering guide">Guide</button>`:''}</h2><span class="ar">${esc(sp.a)} · ${sp.el} m</span></div></div><p class="adj">${Math.abs(sp.corr)>=0.3?`Observed temps adjusted ${sp.corr>0?'+':''}${sp.corr} °C for height · `:''}${sp.acc==='approx'?'Location estimated from the guide\'s directions':'Coordinates from the guide'}</p>
   <div class="bars">${bar('Temperature',r.ts,r.T.toFixed(1)+' °C')}${bar('Humidity',r.hs,r.RH+'%')}${bar('Friction',r.fr*100,r.fr<1?'sticky (dew pt '+r.dp.toFixed(0)+' °C)':'good')}${bar('Dry rock',r.dry*100,r.raining?'raining':r.dry>=1?'dry':r.left+' h left')}</div>
   ${r.cold?`<p class="note cold">❄ Below 3 °C: fine for friction, but cold fingers. Bring layers and a warm-up.</p>`:''}
   <div class="facts">${fact('Last rain',lastRain(sp,idx))}${fact('Rain, last 48 h',sum(sp.P,idx-47,idx).toFixed(1)+' mm')}${fact(idx>last?'Humidity (forecast)':'Humidity now',r.RH+'%')}${fact('Temperature',r.T.toFixed(1)+' °C')}</div>
@@ -107,11 +107,11 @@ function detail(r){
   <h3 class="h3">Humidity over the next 6 hours</h3>
   <div class="hum">${nextH(sp,idx)}</div>
   <p class="note">${r.raining?'Rain in this hour, so the score is 0.':r.dry>=1?'Rock has had enough drying time.':`About ${r.left} more dry hours needed (this rock needs ~${Math.round(r.need)} h after ${r.rain72.toFixed(1)} mm in 3 days${sp.dm&&sp.dm!==1?`, drying ×${sp.dm} for its rock`:''}).`}</p>
+  <p class="note" style="margin:6px 0 2px">Score over the last 4 days and the next day (right of the dashed line is forecast).</p>
   <svg id="spark" viewBox="0 0 400 70" preserveAspectRatio="none" aria-label="Score over the last four days">${ser.map((v,i)=>`<rect x="${i*400/ser.length}" y="${66-v*0.6}" width="${400/ser.length+.3}" height="${v*0.6+1}" fill="${rgb(v)}"/>`).join('')}<line x1="${(last+1)*400/ser.length}" x2="${(last+1)*400/ser.length}" y1="0" y2="70" stroke="var(--mute)" stroke-dasharray="3 3"/><line x1="${(idx+.5)*400/ser.length}" x2="${(idx+.5)*400/ser.length}" y1="0" y2="70" stroke="var(--acc)" stroke-width="2"/></svg>
-  <p class="note" style="margin-top:4px">Score over the last 4 days and the next day (right of the dashed line is forecast).</p>
   <p>${esc(sp.d)}</p>
   ${sp.c.length?`<p class="note"><b>Top 50 classics here:</b> ${sp.c.map(esc).join(', ')}</p>`:''}
-  ${sp.tide?'<p class="warn">Tide-dependent beach spot: check the tide table before going.</p>':''}${sp.river?'<p class="warn">River spot: water level rises after rain.</p>':''}`;
+  ${sp.tide?'<p class="warn">Tide-dependent beach spot: check the tide table before going.</p>':''}${sp.river?'<p class="warn">River spot: water level rises after rain.</p>':''}`;if(guideOn)showGuide(sp);
   {const dz=$('detail').querySelector('.days'),dn=dz&&dz.querySelector('.day.on');if(dn)dz.scrollLeft=Math.max(0,dn.offsetLeft-dz.offsetLeft-160)}
   {const hz=$('detail').querySelector('.hours'),nw=hz&&(hz.querySelector('.now')||hz.children[1]);if(nw)hz.scrollLeft=Math.max(0,nw.offsetLeft-hz.offsetLeft-140)}
 }
@@ -163,8 +163,8 @@ function days(sp){
   <div class="hwrap"><button type="button" data-hs="-1" aria-label="Earlier hours">‹</button><div class="hours"><div class="hl"><span>Time</span><b>Score</b><b>Temp</b><b>Humidity</b><small>Rain mm</small></div>${hrs}</div><button type="button" data-hs="1" aria-label="Later hours">›</button></div>`;
 }
 let lastOrder=[];
-function labels(){const z=1000/vb.w,placed=[];let lb='';
-  for(const r of lastOrder){const[x,y]=pos[r.k];if(x<vb.x||x>vb.x+vb.w||y<vb.y||y>vb.y+vb.h)continue;if(placed.some(([a,b])=>Math.abs(a-x)*z<110&&Math.abs(b-y)*z<18))continue;placed.push([x,y]);lb+=`<g class="zs" style="transform:translate(${x}px,${y}px) scale(var(--pz))"><text class="lbl" x="14" y="-16">${esc(r.sp.n)}</text></g>`}
+function labels(){const z=1000/vb.w,placed=[],gz=(parseFloat(svg.style.getPropertyValue('--pz'))||vb.w/1000)*z;let lb='';
+  for(const r of lastOrder){const[x,y]=pos[r.k];if(x<vb.x||x>vb.x+vb.w||y<vb.y||y>vb.y+vb.h)continue;if(placed.some(([a,b])=>Math.abs(a-x)*z<110*gz&&Math.abs(b-y)*z<18*gz))continue;placed.push([x,y]);lb+=`<g class="zs" style="transform:translate(${x}px,${y}px) scale(var(--pz))"><text class="lbl" x="14" y="-16">${esc(r.sp.n)}</text></g>`}
   $('lb').innerHTML=lb;}
 function tideChart(sp){if(!sp.W)return'';const keys=[...new Set(D.hours.map((_,i)=>dkey(i)))],ki=keys.indexOf(nowKey),want=keys.slice(Math.max(0,ki-2),ki+5);
   const ix=D.hours.map((_,i)=>i).filter(i=>want.includes(dkey(i))),i0=ix[0],i1=ix.at(-1),n=i1-i0+1,W=800,Hh=150,x=i=>(i-i0+.5)*W/n;
@@ -239,6 +239,18 @@ function filterRank(){const q=($('crq')?.value||'').trim().toLowerCase();let any
     const sp=D.spots[+li.dataset.k],ok=!q||(sp.n+' '+sp.a).toLowerCase().includes(q);li.hidden=!ok;if(ok){shown++;any=true}}
   if(head)head.hidden=!shown;$('crnone').hidden=any}
 $('crq')?.addEventListener('input',filterRank);
+var guideOn=false;
+function fitH(){const h=$('headline');if(!matchMedia('(max-width:600px)').matches){h.style.removeProperty('font-size');return}let f=24;h.style.setProperty('font-size',f+'px','important');while(h.scrollWidth>h.clientWidth+1&&f>12){f-=0.5;h.style.setProperty('font-size',f+'px','important')}}
+new MutationObserver(fitH).observe($('headline'),{childList:true,characterData:true,subtree:true});addEventListener('resize',fitH);fitH();
+if(matchMedia('(max-width:600px)').matches){const hb=document.querySelector('.hact'),nw=$('now');if(hb&&nw){const w=document.createElement('div');w.className='btns';nw.parentNode.insertBefore(w,nw);w.appendChild(nw);w.appendChild(hb)}}
+if(matchMedia('(max-width:600px)').matches){const sec=document.querySelector('main section'),h=sec&&sec.querySelector('h2');if(h){const d=document.createElement('details');d.className='howto';d.innerHTML='<summary>Show how scores are worked out</summary>';while(h.nextSibling)d.appendChild(h.nextSibling);sec.appendChild(d)}}
+function showGuide(sp,jump){if(!sp||!sp.doc){hideGuide();return}guideOn=true;const a=sp.doc.split('heading=h.')[1],g=$('gdoc');$('gtitle').textContent='Guide: '+sp.n;$('gext').href=sp.doc;$('guidepane').hidden=false;$('rcol').classList.add('g');
+ const go=()=>{g.scrollTop=0;const w=sp.n.replace(/\s*\(.*\)/,'').toLowerCase();if(g.dataset.a!=='b4hndqdwggcv')return;const ps=[...g.querySelectorAll('p,li')].filter(e=>e.textContent.toLowerCase().includes(w));const el=ps.find(e=>e.textContent.length<120)||ps[0];if(el)g.scrollTop+=el.getBoundingClientRect().top-g.getBoundingClientRect().top-8};
+ if(g.dataset.a===a)go();else{g.dataset.a=a;g.innerHTML='<p>Loading the guide…</p>';fetch('guide/'+a+'.html').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{if(g.dataset.a!==a)return;g.innerHTML=t;go()}).catch(()=>{g.innerHTML='<p>Could not load this part of the guide. Use “Open in Google Docs”.</p>'})}
+ if(jump&&innerWidth<=900)$('rcol').scrollIntoView({behavior:'smooth'})}
+function hideGuide(){guideOn=false;$('guidepane').hidden=true;$('rcol').classList.remove('g')}
+$('gback').addEventListener('click',hideGuide);
+$('detail').addEventListener('click',e=>{const a=e.target.closest('.doclink');if(!a)return;e.preventDefault();showGuide(D.spots[sel],true)});
 /* spots with no station nearby (sp.model): replace past hours with a weather-model estimate for the exact spot (Open-Meteo) */
 async function applyModel(){const ms=D.spots.filter(s=>s.model);if(!ms.length)return 0;let n=0;
   await Promise.all(ms.map(async sp=>{try{const q=new URLSearchParams({latitude:sp.lat,longitude:sp.lon,elevation:sp.el,past_days:5,forecast_days:1,hourly:'temperature_2m,relative_humidity_2m,precipitation',timezone:'UTC'});

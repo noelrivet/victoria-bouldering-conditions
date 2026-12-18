@@ -402,7 +402,7 @@ function filterRank(){const q=($('crq')?.value||'').trim().toLowerCase();let any
 $('crq')?.addEventListener('input',filterRank);
 var guideOn=false;
 function fitH(){const h=$('headline');if(!matchMedia('(max-width:600px)').matches){h.style.removeProperty('font-size');return}let f=24;h.style.setProperty('font-size',f+'px','important');while(h.scrollWidth>h.clientWidth+1&&f>12){f-=0.5;h.style.setProperty('font-size',f+'px','important')}}
-new MutationObserver(fitH).observe($('headline'),{childList:true,characterData:true,subtree:true});addEventListener('resize',fitH);fitH();
+new MutationObserver(fitH).observe($('headline'),{childList:true,characterData:true,subtree:true});addEventListener('resize',fitH);fitH();document.fonts&&document.fonts.ready.then(fitH);
 if(matchMedia('(max-width:600px)').matches){const hb=document.querySelector('.hact'),nw=$('now');if(hb&&nw){const w=document.createElement('div');w.className='btns';nw.parentNode.insertBefore(w,nw);w.appendChild(nw);w.appendChild(hb)}}
 if(matchMedia('(max-width:600px)').matches){const sec=document.querySelector('main section'),h=sec&&sec.querySelector('h2');if(h){const d=document.createElement('details');d.className='howto';d.innerHTML='<summary>Show how scores are worked out</summary>';while(h.nextSibling)d.appendChild(h.nextSibling);sec.appendChild(d)}}
 function showGuide(sp,jump){if(!sp||!sp.doc){hideGuide();return}guideOn=true;const a=sp.doc.split('heading=h.')[1],g=$('gdoc');$('gtitle').textContent='Guide: '+sp.n;$('gext').href=sp.doc;$('guidepane').hidden=false;$('rcol').classList.add('g');
@@ -425,7 +425,9 @@ if(location.hostname.endsWith('github.io'))applyModel().then(n=>{if(n)render()})
    half the time the cat lasers it, it explodes, and the cat stays on the couch with snacks and TV. Clicking the nug again restarts everything. */
 (()=>{const m=document.getElementById('mascot'),img=document.getElementById('catimg'),nug=document.getElementById('nug'),cop=document.getElementById('cop'),zap=document.getElementById('zap'),boom=document.getElementById('boom');
 if(!m||!img||!nug||!cop||!zap||!boom||!m.animate)return;const box=m.parentElement;let state='idle',busy=false,tn;
-['catcouch.gif','boom.gif'].forEach(s=>{const i=new Image();i.src=s});
+const blobs={};['catcouch.gif','boom.gif'].forEach(s=>{fetch(s).then(r=>r.ok?r.blob():null).then(b=>{if(b)blobs[s]=b}).catch(()=>{const i=new Image();i.src=s})});
+const fresh=s=>blobs[s]?URL.createObjectURL(blobs[s]):s+'?r='+Date.now();
+const loadInto=(el,s)=>new Promise(r=>{el.onload=el.onerror=()=>r();setTimeout(r,2000);el.src=fresh(s)});
 const arm=()=>{clearTimeout(tn);nug.hidden=true;tn=setTimeout(()=>{nug.hidden=false},5150)};arm();
 const rel=el=>{const r=el.getBoundingClientRect(),b=box.getBoundingClientRect();return{x:r.left-b.left,y:r.top-b.top,w:r.width,h:r.height}};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -440,12 +442,12 @@ async function blast(W,mw,cw){
   const M=rel(m),C=rel(cop),ex=M.x+M.w*(14+38.75)/220,ey=M.y+M.h*40.5/96,tx=C.x+C.w*0.5,ty=C.y+C.h*0.55;
   zap.style.left=ex+'px';zap.style.top=ey+'px';zap.style.width=Math.hypot(tx-ex,ty-ey)+'px';zap.style.transform=`rotate(${Math.atan2(ty-ey,tx-ex)}rad)`;zap.hidden=false;
   zap.animate([{opacity:1,transform:zap.style.transform+' scaleX(0)'},{opacity:1,transform:zap.style.transform+' scaleX(1)',offset:.3},{opacity:.4,offset:.5},{opacity:1,offset:.7},{opacity:1}],{duration:650});
-  await wait(560);const s=C.w*1.5;boom.style.left=(tx-s/2)+'px';boom.style.top=(ty-s*0.6)+'px';boom.style.width=s+'px';boom.src='boom.gif?r='+Date.now();boom.hidden=false;
+  await wait(560);const s=C.w*1.5;boom.style.left=(tx-s/2)+'px';boom.style.top=(ty-s*0.6)+'px';boom.style.width=s+'px';await loadInto(boom,'boom.gif');boom.hidden=false;
   await wait(120);zap.hidden=true;cop.hidden=true;car.cancel();
   box.animate([{transform:'translate(0,0)'},{transform:'translate(3px,-2px)'},{transform:'translate(-3px,2px)'},{transform:'translate(0,0)'}],{duration:260,iterations:2});
   await wait(900);boom.hidden=true;
   await m.animate([{opacity:1},{opacity:0}],{duration:300,fill:'forwards'}).finished;
-  img.src='catcouch.gif?r='+Date.now();await wait(60);
+  await loadInto(img,'catcouch.gif');
   await m.animate([{opacity:0},{opacity:1}],{duration:400}).finished;m.getAnimations().forEach(a=>a.cancel());state='couch'}
 nug.addEventListener('click',async()=>{if(busy)return;busy=true;
  try{const W=box.clientWidth,mw=m.offsetWidth;

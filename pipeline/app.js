@@ -195,13 +195,15 @@ async function pool(items,n,fn,tick){const out=new Array(items.length);let i=0,d
 function idwAt(stns,lat,lon,f){let n=0,d=0;for(const s of stns){const v=s[f];if(v==null)continue;const dx=(lat-s.lat)*111,dy=(lon-s.lon)*111*Math.cos(48.5*Math.PI/180),w=1/Math.max(Math.hypot(dx,dy),1)**2;n+=w*v;d+=w}return d?n/d:null}
 async function refreshData(stat){
   const lastObs=Date.parse(D.hours[last]),nowH=Math.floor(Date.now()/HR)*HR,want=[];
-  for(let t=lastObs+HR;t<=nowH&&want.length<48;t+=HR)want.push(t);
+  // catch up to now however old the saved data is; only the last 96 hours are kept, so never ask for more
+  for(let t=Math.max(lastObs+HR,nowH-95*HR);t<=nowH;t+=HR)want.push(t);
   stat('Fetching new observations…');
-  const obs=await pool(want,6,async t=>{const q=new URLSearchParams({f:'json',bbox:'-124.45,48.25,-123.2,48.75',datetime:iso(t),limit:300});try{const d=await jget('https://api.weather.gc.ca/collections/swob-realtime/items?'+q);const by={};
+  const obs=await pool(want,8,async t=>{const q=new URLSearchParams({f:'json',bbox:'-124.45,48.25,-123.2,48.75',datetime:iso(t),limit:300});try{const d=await jget('https://api.weather.gc.ca/collections/swob-realtime/items?'+q);const by={};
       for(const f of d.features){const p=f.properties,n=p['stn_nam-value'];if(!n||/MALAHAT|KELP/.test(n))continue;const m=p.id.includes('minute'),o=by[n]||(by[n]={lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0]});
         for(const[k,src]of[['T','air_temp'],['RH','rel_hum'],['P',p.pcpn_amt_pst1hr!=null?'pcpn_amt_pst1hr':'rnfl_amt_pst1hr']]){const v=p[src];if(v==null||(k==='P'&&v<0))continue;if(o[k]==null||!m)o[k]=v}}
       return Object.values(by).filter(s=>s.T!=null)}catch(e){return[]}},(a,b)=>stat(`Observations ${a}/${b}`));
-  let nObs=0;while(nObs<obs.length&&obs[nObs].length)nObs++;
+  let nObs=obs.length;while(nObs&&!obs[nObs-1].length)nObs--; // drop only hours not reported yet; a gap in the middle carries the previous hour
+  if(!nObs&&want.length>6)throw new Error('no observations');
   const obsT=want.slice(0,nObs);
   stat('Fetching forecasts…');
   const tz='America/Vancouver',dk=new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'});
@@ -223,7 +225,9 @@ async function refreshData(stat){
       O[0].push(T==null?O[0].at(-1):Math.round((T+(sp.corr||0))*10)/10);O[1].push(RH==null?O[1].at(-1):Math.min(100,Math.round(RH)));O[2].push(P==null?0:Math.round(P*100)/100)});
     fT.forEach(t=>{const v=fcs[k].get(t);O[0].push(Math.round(v[0]*10)/10);O[1].push(Math.round(v[1]));O[2].push(Math.round(v[2]*100)/100)});
     sp.T=O[0].slice(drop);sp.RH=O[1].slice(drop);sp.P=O[2].slice(drop)});
-  D.hours=keepObs.concat(fT).slice(drop).map(iso);D.obsEnd=keepObs.length-1-drop;
+  const oldH=D.hours;D.hours=keepObs.concat(fT).slice(drop).map(iso);D.obsEnd=keepObs.length-1-drop;
+  // move saved tide heights to their new hours, so a failed tide fetch can't show another day's tide
+  D.spots.forEach(sp=>{if(sp.W){const m=new Map(oldH.map((h,i)=>[Date.parse(h),sp.W[i]]));sp.W=D.hours.map(h=>m.get(Date.parse(h))??null)}});
   // tides
   const codes=[...new Set(D.spots.filter(s=>s.tideSt).map(s=>s.tideSt[0]))];
   if(codes.length){stat('Fetching tides…');try{const all=await jget('https://api-iwls.dfo-mpo.gc.ca/api/v1/stations');const ids=Object.fromEntries(all.filter(s=>codes.includes(s.code)).map(s=>[s.code,s.id]));
@@ -244,8 +248,8 @@ function filterRank(){const q=($('crq')?.value||'').trim().toLowerCase();let any
   if(head)head.hidden=!shown;$('crnone').hidden=any}
 $('crq')?.addEventListener('input',filterRank);
 var guideOn=false;
-var nowFmt=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Vancouver',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-function setWhen(){const w=$('when');if(!w)return;if(idx!==last){w.textContent=when(idx)+(idx>last?' (forecast)':' (observed)');return}
+var nowFmt; // set on first use: the first render runs before this line
+function setWhen(){const w=$('when');if(!w)return;nowFmt=nowFmt||new Intl.DateTimeFormat('en-CA',{timeZone:'America/Vancouver',weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});if(idx!==last){w.textContent=when(idx)+(idx>last?' (forecast)':' (observed)');return}
  if(typeof live==='function'&&live()){if(refreshing){w.textContent='Updating to the current time…';return}if(!stale()){w.textContent=nowFmt.format(new Date())+' (now)';return}}
  w.textContent=when(idx)+' (latest reading)'}
 setInterval(()=>{if(idx===last)setWhen()},30000);
